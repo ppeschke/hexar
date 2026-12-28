@@ -3,6 +3,8 @@
 #include "common.h"
 #include "NetworkClient.h"
 #include "renderer.h"
+#include "audio.h"
+#include "ui.h"
 #include "window.h"
 #include <chrono>
 using namespace std;
@@ -12,10 +14,7 @@ namespace client
 
 void doAction(Game* thegame, const LinkEntry& link);
 void UpdateHover(Game* thegame);
-string toString(int i);
-int Income(Game* thegame, color c);
 
-const float FOREVER = 1.0e9f;
 const float STILL_TRYING_SECONDS = 5.0f;
 
 // Seconds since the last call.
@@ -54,6 +53,13 @@ static void HandleInputs(list<InputEvent>& events, Game* thegame)
 			h->handleButtonPress(e);
 		else if(e.getPressed() == '!')
 			h->handleMouseMove(e);
+		else if(char key = ButtonUnderPointer(thegame))
+		{
+			//the same as its key, but it's never part of what's being typed
+			if(key != 9)
+				thegame->typing = false;
+			h->handleButtonPress(InputEvent(keyboard, key, 0.0f, 0.0f));
+		}
 		else
 			h->handleMouseClick(e);
 	}
@@ -62,16 +68,17 @@ static void HandleInputs(list<InputEvent>& events, Game* thegame)
 static void Render(Game* thegame)
 {
 	StartRender();
+	LightFlares(thegame);
+	//the tiles come first in the list
 	for(base* obj : thegame->objects)
-		DrawModel(obj->m, obj->x, obj->y, obj->z, obj->scale, obj->rotation, obj->c);
-	if(thegame->setup)
 	{
-		int income = Income(thegame, thegame->playerColor);
-		drawCredits("Credits: " + toString(thegame->credits) + (income < 0 ? " (" : " (+") + toString(income) + ")", thegame->playerColor);
+		if(obj->m->modelNum == 1)
+			DrawModel(obj->m, obj->x, obj->y, obj->z, obj->scale, obj->rotation, obj->c);
+		else
+			DrawPiece(obj->m, obj->x, obj->y, obj->z, obj->scale, obj->rotation, obj->c);
 	}
-	thegame->messages.Render();
-	if(thegame->typing)
-		drawChat(thegame->chatString);
+	DrawFlares(thegame);
+	DrawUI(thegame);
 	EndRender();
 }
 
@@ -82,9 +89,8 @@ static bool Play(uint32_t address, string& problem)
 	if(!LoadGraphics(&thegame, problem))
 		return false;
 
-	thegame.messages.AddMessage("connecting to " + IPtoString(address), STILL_TRYING_SECONDS);
+	thegame.address = IPtoString(address);
 	float connecting = 0.0f;
-	bool seated = false, ended = false;
 	LinkEntry message;
 	updateTime();
 	while(!thegame.over && PollWindow() && !WaitForQuit(0))
@@ -94,36 +100,25 @@ static bool Play(uint32_t address, string& problem)
 		while(Client.NextMessage(message))
 			doAction(&thegame, message);
 
-		if(!seated && Client.Seated())
-		{
-			seated = true;
-			if(thegame.objects.empty())	//the menu hasn't started yet
-				thegame.messages.AddMessage("connected, waiting for other players", 5.0f);
-		}
-		else if(seated && !Client.Seated())
-		{
-			seated = false;
+		const bool seated = Client.Seated();
+		if(seated != thegame.seated)
 			connecting = 0.0f;
-			thegame.messages.AddMessage("The connection to the server was lost. Trying to get back in.", STILL_TRYING_SECONDS);
-		}
-		if(!ended && Client.Ended())
-		{
-			ended = true;
-			thegame.messages.AddMessage(Client.WhyEnded() + " Press Escape to leave.", FOREVER);
-		}
 		connecting += seconds;
-		if(!seated && !ended && connecting >= STILL_TRYING_SECONDS)
-		{
-			connecting = 0.0f;
-			thegame.messages.AddMessage("no answer yet, still trying", STILL_TRYING_SECONDS);
-		}
+		thegame.seated = seated;
+		thegame.hadSeat = thegame.hadSeat || seated;
+		thegame.noAnswer = (!seated && connecting >= STILL_TRYING_SECONDS);
+		thegame.seat = Client.Seat();
+		if(Client.Ended())
+			thegame.ended = Client.WhyEnded();
 
 		thegame.messages.Run(seconds);
 		for(base* obj : thegame.objects)
 			obj->onStep(seconds);
+		RunFlares(&thegame, seconds);
 		if(!thegame.objects.empty())
 			thegame.camera.Run();
 		UpdateHover(&thegame);
+		RunAudio(seconds);
 		Render(&thegame);
 	}
 	return true;
@@ -133,7 +128,9 @@ bool RunClient(uint32_t address, string& problem)
 {
 	if(!OpenGameWindow(problem))
 		return false;
+	OpenAudio();
 	bool ok = InitGraphics(problem) && Play(address, problem);
+	CloseAudio();
 	CloseGraphics();
 	CloseGameWindow();
 	return ok;

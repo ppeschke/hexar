@@ -20,4 +20,5 @@ public:
 	std::string _type;
 	bool moved = false;	// a walker, this turn
 	int cooldown = 0;	// how many more of its owner's turns until a turret can fire
+	int toldWait = -1;	// what everyone was last told about the two above; -1 for nothing yet
 };

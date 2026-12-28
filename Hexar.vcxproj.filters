@@ -45,9 +45,6 @@
     <ClInclude Include="client\MenuInputHandler.h">
       <Filter>Client</Filter>
     </ClInclude>
-    <ClInclude Include="client\Message.h">
-      <Filter>Client</Filter>
-    </ClInclude>
     <ClInclude Include="client\MessageQueue.h">
       <Filter>Client</Filter>
     </ClInclude>
@@ -55,6 +52,9 @@
       <Filter>Client</Filter>
     </ClInclude>
     <ClInclude Include="client\SessionFile.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\audio.h">
       <Filter>Client</Filter>
     </ClInclude>
     <ClInclude Include="client\Shader.h">
@@ -87,10 +87,13 @@
     <ClInclude Include="client\rotator.h">
       <Filter>Client</Filter>
     </ClInclude>
-    <ClInclude Include="client\stb_image.h">
+    <ClInclude Include="client\turret.h">
       <Filter>Client</Filter>
     </ClInclude>
-    <ClInclude Include="client\turret.h">
+    <ClInclude Include="client\flare.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\ui.h">
       <Filter>Client</Filter>
     </ClInclude>
     <ClInclude Include="client\window.h">
@@ -155,9 +158,6 @@
     <ClCompile Include="client\MenuInputHandler.cpp">
       <Filter>Client</Filter>
     </ClCompile>
-    <ClCompile Include="client\Message.cpp">
-      <Filter>Client</Filter>
-    </ClCompile>
     <ClCompile Include="client\MessageQueue.cpp">
       <Filter>Client</Filter>
     </ClCompile>
@@ -165,6 +165,9 @@
       <Filter>Client</Filter>
     </ClCompile>
     <ClCompile Include="client\SessionFile.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\audio.cpp">
       <Filter>Client</Filter>
     </ClCompile>
     <ClCompile Include="client\Shader.cpp">
@@ -203,6 +206,12 @@
     <ClCompile Include="client\turret.cpp">
       <Filter>Client</Filter>
     </ClCompile>
+    <ClCompile Include="client\flare.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\ui.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
     <ClCompile Include="client\window.cpp">
       <Filter>Client</Filter>
     </ClCompile>
@@ -238,7 +247,10 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <None Include="assets\image.fs">
+    <None Include="assets\shape.fs">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="assets\glow.fs">
       <Filter>Assets</Filter>
     </None>
     <None Include="assets\model.fs">

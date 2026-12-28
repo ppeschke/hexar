@@ -5,7 +5,7 @@
 #include <vector>
 
 // Raise this whenever the types or structs below change: both sides drop a connection with another version.
-#define CURRENT_COMREG_VERSION 5
+#define CURRENT_COMREG_VERSION 6
 
 // When adding one, add its name to ComregTypeName too.
 enum ComregType
@@ -17,22 +17,24 @@ enum ComregType
 					// shortly, and the server meanwhile drops the other connection if it's dead.
 	ctSTRING,		// client -> server: a line of chat
 					// server -> client: a line to show, either chat or the server's own words
+	ctNOTICE,		// server -> one client: why it can't have what it asked for, as text
 
 	// Before the game
 	ctMENU,			// server -> everyone: all seats are taken, so pick a color; no payload
 	ctCHOOSECOLOR,	// client -> server: the color it wants (ColorChoice)
 	ctCOLORGRANTED,	// server -> the client that asked: the color is theirs (ColorChoice)
-	ctCOLORTAKEN,	// server -> everyone, or a client that asked too late: the color is gone (ColorChoice)
+	ctSTATUS,		// server -> everyone, whenever something in it changes: whose turn it is, and how each player is doing (GameStatus)
 	ctSETUP,		// server -> everyone: build the board (BoardSetup)
 	ctPLAY,			// server -> everyone: the game begins, no payload
 
-	// The game. A client asks with ctGRAB, ctBUY, ctMOVE or ctFIRE; if it's allowed, the server sends the same type to
-	// everyone, and otherwise it tells the client why not with a ctSTRING.
+	// The game. A client asks with ctGRAB, ctBUY, ctMOVE, ctFIRE or ctSELL; if it's allowed, the server sends the same type to
+	// everyone, and otherwise it tells the client why not with a ctNOTICE.
 	ctGRAB,			// both ways: a tile gets an owner (GrabTile)
 	ctBUY,			// both ways: a new piece on a tile (BuyItem)
 	ctMOVE,			// both ways: a piece goes to another tile, and any piece already there is beaten (MoveItem)
 	ctFIRE,			// both ways: a turret destroys the piece on another tile (FireItem)
-	ctSOLD,			// server -> everyone: a piece is gone, because its owner couldn't pay the upkeep (SoldItem)
+	ctSELL,			// both ways: a piece is sold (SellItem). The server also sells some when the upkeep can't be paid.
+	ctWAIT,			// server -> everyone: a walker or turret has to wait, or no longer does (PieceWait)
 	ctENDTURN,		// client -> server: no payload
 	ctCREDITS,		// server -> client: how much money it has now (CreditsInfo)
 
@@ -87,6 +89,23 @@ struct ColorChoice
 	uint8_t color;			// red to cyan (see color.h)
 };
 
+#define NO_SEAT 255
+
+struct SeatStatus
+{
+	uint8_t color;			// white until they've picked one
+	uint8_t connected;
+	uint8_t active;			// 0 once they're out of the game
+};
+
+struct GameStatus
+{
+	uint8_t playerCount;
+	uint8_t turn;			// the seat whose turn it is, or NO_SEAT outside a game
+	uint8_t over;			// 1 once the game has ended
+	SeatStatus seats[6];	// MAX_PLAYERS; only the first playerCount count
+};
+
 struct BoardSetup
 {
 	uint8_t playerCount;
@@ -132,10 +151,16 @@ struct FireItem
 	uint8_t toP;
 };
 
-struct SoldItem
+struct SellItem
 {
 	uint8_t i;
 	uint8_t p;
+};
+
+struct PieceWait
+{
+	uint8_t i, p;
+	uint8_t turns;			// a turret: how many of its owner's turns until it can fire; a walker: 1 once it has moved this turn
 };
 
 struct CreditsInfo

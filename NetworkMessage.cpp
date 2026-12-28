@@ -73,9 +73,9 @@ const char* ComregTypeName(uint8_t linkType)
 {
     // in the same order as ComregType
     static const char* names[] = {
-        "JoinGame", "JoinRefused", "SeatBusy", "String",
-        "Menu", "ChooseColor", "ColorGranted", "ColorTaken", "Setup", "Play",
-        "Grab", "Buy", "Move", "Fire", "Sold", "EndTurn", "Credits",
+        "JoinGame", "JoinRefused", "SeatBusy", "String", "Notice",
+        "Menu", "ChooseColor", "ColorGranted", "Status", "Setup", "Play",
+        "Grab", "Buy", "Move", "Fire", "Sell", "Wait", "EndTurn", "Credits",
         "Ping", "Pong"
     };
     static_assert(sizeof(names) / sizeof(names[0]) == ctPONG + 1, "every ComregType needs a name");

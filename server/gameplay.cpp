@@ -8,8 +8,9 @@ void nextTurn(server* Server);
 void CheckLand(server* Server, color c);
 bool nextTo(base* a, base* b);
 base* getHexagon(Game* thegame, int i, int p);
-int TilesApart(Game* thegame, int i1, int p1, int i2, int p2);
 bool Locked(Game* thegame, base* tile);
+int SalePrice(const base* obj);
+void Sell(player& p, base* obj, server* Server);
 bool next(Game* thegame, color c, int i, int p);
 base* getItem(Game* thegame, int i, int p);
 void recalculateMoney(player& p, server* Server);
@@ -86,8 +87,8 @@ static void Move(const MoveItem& mi, unsigned int clientNum, server* Server)
 	}
 	base* hex = getHexagon(thegame, mi.toI, mi.toP);
 	base* other = getItem(thegame, mi.toI, mi.toP);
-	//if it's off the board, or there's something there that it can't beat or pay for
-	if (!hex || (other && (other->_type == "base" || other->c == current.c || current.credits <= PLOTPRICE)))
+	//if it's off the board, or there's something there that it can't beat
+	if (!hex || (other && (other->_type == "base" || other->c == current.c)))
 	{
 		Server->Send("You cannot move that object to that location.", clientNum);
 		return;
@@ -121,14 +122,9 @@ static void Move(const MoveItem& mi, unsigned int clientNum, server* Server)
 	item->p = hex->p;
 	item->x = hex->x;
 	item->z = hex->z;
-	//if the player doesn't own the second coords
+	//whoever owned it, the land is theirs now, for free
 	color before = hex->c;
-	if (current.c != before)
-	{
-		current.credits -= PLOTPRICE;
-		hex->c = current.c;
-	}
-	SendCredits(Server, clientNum, current);
+	hex->c = current.c;
 	//player is implied by color of object moved, no need to send
 	Server->BroadcastComreg(ctMOVE, &mi, sizeof(mi));
 	if (before != white && before != current.c)
@@ -156,7 +152,7 @@ static void Fire(const FireItem& fi, unsigned int clientNum, server* Server)
 		Server->Send("There's no enemy to fire at there.", clientNum);
 		return;
 	}
-	if (TilesApart(thegame, turret->i, turret->p, target->i, target->p) > TURRETRANGE)
+	if (TilesApart(thegame->boardsize, turret->i, turret->p, target->i, target->p) > TURRETRANGE)
 	{
 		Server->Send("That's too far away. Turrets can fire " + toString(TURRETRANGE) + " tiles.", clientNum);
 		return;
@@ -164,9 +160,25 @@ static void Fire(const FireItem& fi, unsigned int clientNum, server* Server)
 	turret->cooldown = TURRETCOOLDOWN;
 	cout << "Player" << thegame->turn << " has destroyed a " << target->_type << "." << endl;
 	Server->BroadcastComreg(ctFIRE, &fi, sizeof(fi));
-	Server->Broadcast(ColorName(current.c) + "'s turret has destroyed " + ColorName(target->c) + "'s " + target->_type + ".");
 	thegame->objects.remove(target);
 	delete target;
+}
+
+static void SellOwn(const SellItem& si, unsigned int clientNum, server* Server)
+{
+	Game* thegame = Server->getGame();
+	player& current = thegame->players[thegame->turn - 1];
+	base* item = getItem(thegame, si.i, si.p);
+	if (!item || item->c != current.c || SalePrice(item) == 0)
+	{
+		Server->Send("You can only sell your own pieces.", clientNum);
+		return;
+	}
+	const string sold = "a " + item->_type + " for " + toString(SalePrice(item)) + " credits.";
+	Sell(current, item, Server);
+	SendCredits(Server, clientNum, current);
+	Server->Broadcast(ColorName(current.c) + " has sold " + sold);
+	cout << "Player" << thegame->turn << " has sold " << sold << endl;
 }
 
 static void Buy(const BuyItem& bi, unsigned int clientNum, server* Server)
@@ -211,6 +223,8 @@ static void PickColor(const ColorChoice& cc, unsigned int clientNum, server* Ser
 {
 	static const string colors[] = { "white", "red", "green", "blue", "yellow", "orange", "cyan" };
 	Game* thegame = Server->getGame();
+	if (!thegame->objects.empty())
+		return;	//the game has started, so it's too late
 	if (cc.color < red || cc.color > cyan)
 	{
 		ConsoleLog(lWARN, "Player %u asked for a color that doesn't exist (%u).", clientNum + 1, cc.color);
@@ -218,15 +232,14 @@ static void PickColor(const ColorChoice& cc, unsigned int clientNum, server* Ser
 	}
 	for (int i = 0; i < thegame->playerNum; ++i)
 	{
-		if (thegame->players[i].active && thegame->players[i].c == cc.color)
+		if (thegame->players[i].c == cc.color)
 		{
-			Server->SendComreg(clientNum, ctCOLORTAKEN, &cc, sizeof(cc));
+			Server->Send(ColorName((color)cc.color) + " is already taken.", clientNum);
 			return;
 		}
 	}
 	thegame->players[clientNum].c = (color)cc.color;
 	Server->SendComreg(clientNum, ctCOLORGRANTED, &cc, sizeof(cc));
-	Server->BroadcastComreg(ctCOLORTAKEN, &cc, sizeof(cc));
 	cout << colors[cc.color] << " has been selected" << endl;
 }
 
@@ -263,6 +276,10 @@ void doAction(const LinkEntry& link, unsigned int clientNum, server* Server)
 	case ctFIRE:
 		if (MayAct(clientNum, Server))
 			Handle<FireItem>(link, clientNum, Server, Fire);
+		break;
+	case ctSELL:
+		if (MayAct(clientNum, Server))
+			Handle<SellItem>(link, clientNum, Server, SellOwn);
 		break;
 	case ctENDTURN:
 		if (MayAct(clientNum, Server))

@@ -19,13 +19,14 @@ Camera::~Camera()
 
 void Camera::Run()
 {
-	AdjustCamera(0.0f, sin(SLANT) * camZoom, cos(SLANT) * camZoom, camLookAtX);
+	AdjustCamera(0.0f, sin(SLANT) * camZoom, cos(SLANT) * camZoom, camLookAtX, camLookAtZ);
 }
 
-void Camera::SetCamera(float zoom, float lookAtX)
+void Camera::SetCamera(float zoom, float lookAtX, float lookAtZ)
 {
 	camZoom = zoom;
 	camLookAtX = lookAtX;
+	camLookAtZ = lookAtZ;
 	Run();
 }
 }

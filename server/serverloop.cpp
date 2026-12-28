@@ -1,7 +1,5 @@
 #include <iostream>
-#include <algorithm>
 #include <cmath>
-#include <cstdlib>
 
 #include "serverloop.h"
 #include "server.h"
@@ -16,7 +14,6 @@ base* getHexagon(Game* thegame, int i, int p);
 float distance(float x1, float y1, float x2, float y2);
 bool nextTo(base* a, base* b);
 base* getHexagon(Game* thegame, int i, int p);
-int TilesApart(Game* thegame, int i1, int p1, int i2, int p2);
 bool next(Game* thegame, color c, int i, int p);
 base* getItem(Game* thegame, int i, int p);
 string toString(int);
@@ -115,7 +112,7 @@ bool RunServer(int seats)
 		StartingCorner(j, thegame->playerNum, boardsize, i, p);
 		for(base* tile : thegame->objects)
 		{
-			if(tile->_type != "hexagon" || TilesApart(thegame, i, p, tile->i, tile->p) > BASERADIUS)
+			if(tile->_type != "hexagon" || TilesApart(thegame->boardsize, i, p, tile->i, tile->p) > BASERADIUS)
 				continue;
 			tile->c = thegame->players[j - 1].c;
 			GrabTile gt = { static_cast<uint8_t>(tile->i), static_cast<uint8_t>(tile->p), static_cast<uint8_t>(tile->c) };
@@ -174,15 +171,6 @@ static bool EnoughPlayers(Game* thegame)
 	return ActivePlayers(thegame) >= (thegame->playerNum > 1 ? 2 : 1);
 }
 
-static string TurnText(server* Server)
-{
-	int seat = Server->getGame()->turn - 1;
-	string text = "It's " + Server->PlayerName(seat) + "'s turn.";
-	if(!Server->Connected(seat))
-		text += " Waiting for them to reconnect.";
-	return text;
-}
-
 // Passes the turn to the next player who is still in the game, or ends the game.
 void nextTurn(server* Server)
 {
@@ -210,7 +198,6 @@ void nextTurn(server* Server)
 		if(obj->cooldown > 0 && obj->c == thegame->players[thegame->turn - 1].c)
 			--obj->cooldown;
 	}
-	Server->Broadcast(TurnText(Server));
 	cout << "It's Player" << thegame->turn << "'s turn." << endl;
 }
 
@@ -250,12 +237,6 @@ void CatchUp(server* Server, int seat)
 		Server->SendComreg(seat, ctMENU);
 		if(p.c != white)
 			Server->SendComreg(seat, ctCOLORGRANTED, &own, sizeof(own));
-		for(int i = 0; i < thegame->playerNum; ++i)
-		{
-			ColorChoice taken = { static_cast<uint8_t>(thegame->players[i].c) };
-			if(taken.color != white)
-				Server->SendComreg(seat, ctCOLORTAKEN, &taken, sizeof(taken));
-		}
 		return;
 	}
 
@@ -281,12 +262,35 @@ void CatchUp(server* Server, int seat)
 	CreditsInfo ci = { p.credits };
 	Server->SendComreg(seat, ctCREDITS, &ci, sizeof(ci));
 	Server->SendComreg(seat, ctPLAY);
-	Server->Send(thegame->over ? "The game is over." : TurnText(Server), seat);
 }
 
 static int Upkeep(const base* obj)
 {
-	return obj->_type == "walker" ? WALKERREQ : (obj->_type == "turret" ? TURRETREQ : 0);
+	if(obj->_type == "walker")
+		return WALKERREQ;
+	if(obj->_type == "base")
+		return BASEREQ;
+	return obj->_type == "turret" ? TURRETREQ : 0;
+}
+
+// What a piece is sold for: half its price. 0 for a tile, which can't be sold.
+int SalePrice(const base* obj)
+{
+	if(obj->_type == "walker")
+		return WALKERPRICE / 2;
+	if(obj->_type == "base")
+		return BASEPRICE / 2;
+	return obj->_type == "turret" ? TURRETPRICE / 2 : 0;
+}
+
+// Pays the player for the piece, and takes it off the board for everyone. It's deleted.
+void Sell(player& p, base* obj, server* Server)
+{
+	p.credits += SalePrice(obj);
+	SellItem si = { static_cast<uint8_t>(obj->i), static_cast<uint8_t>(obj->p) };
+	Server->BroadcastComreg(ctSELL, &si, sizeof(si));
+	Server->getGame()->objects.remove(obj);
+	delete obj;
 }
 
 // Sells the piece that costs the player whose turn it is the most upkeep, or the one furthest from their
@@ -303,7 +307,7 @@ static bool SellPiece(player& p, server* Server)
 	{
 		if(obj->c != p.c || Upkeep(obj) == 0)
 			continue;
-		int away = TilesApart(thegame, i, j, obj->i, obj->p);
+		int away = TilesApart(thegame->boardsize, i, j, obj->i, obj->p);
 		if(!worst || Upkeep(obj) > Upkeep(worst) || (Upkeep(obj) == Upkeep(worst) && away > apart))
 		{
 			worst = obj;
@@ -313,14 +317,10 @@ static bool SellPiece(player& p, server* Server)
 	if(!worst)
 		return false;
 
-	int price = (worst->_type == "walker" ? WALKERPRICE : TURRETPRICE) / 2;
-	p.credits += price + Upkeep(worst);
-	SoldItem si = { static_cast<uint8_t>(worst->i), static_cast<uint8_t>(worst->p) };
-	Server->BroadcastComreg(ctSOLD, &si, sizeof(si));
-	Server->Broadcast(ColorName(p.c) + " can't pay the upkeep, so a " + worst->_type + " was sold for " + toString(price) + " credits.");
+	p.credits += Upkeep(worst);
+	Server->Broadcast(ColorName(p.c) + " can't pay the upkeep, so a " + worst->_type + " was sold for " + toString(SalePrice(worst)) + " credits.");
 	cout << "Player" << thegame->turn << " had to sell a " << worst->_type << "." << endl;
-	thegame->objects.remove(worst);
-	delete worst;
+	Sell(p, worst, Server);
 	return true;
 }
 
@@ -333,8 +333,6 @@ void recalculateMoney(player& p, server* Server)
 			continue;
 		if(obj->_type == "hexagon")
 			p.credits += PLOTREVENUE;
-		else if(obj->_type == "base")
-			p.credits += BASEREVENUE;
 		else
 			p.credits -= Upkeep(obj);
 	}
@@ -384,23 +382,12 @@ bool next(Game* thegame, color c, int i, int p)
 	return false;
 }
 
-// How many steps it takes to get from one tile to another.
-int TilesApart(Game* thegame, int i1, int p1, int i2, int p2)
-{
-	//Up to the middle row, each row starts half a tile before the last one, and after it half a tile later.
-	//Taking that out of p leaves columns that run straight across all the rows.
-	const int middle = thegame->boardsize - 1;
-	const int rows = i2 - i1;
-	const int columns = (p2 - min(i2, middle)) - (p1 - min(i1, middle));
-	return (abs(rows) + abs(columns) + abs(rows + columns)) / 2;
-}
-
 // Whether a base protects this tile: one of the tile owner's own, close enough. Nobody can take it until the base is gone.
 bool Locked(Game* thegame, base* tile)
 {
 	for(base* obj : thegame->objects)
 	{
-		if(obj->_type == "base" && obj->c == tile->c && TilesApart(thegame, obj->i, obj->p, tile->i, tile->p) <= BASERADIUS)
+		if(obj->_type == "base" && obj->c == tile->c && TilesApart(thegame->boardsize, obj->i, obj->p, tile->i, tile->p) <= BASERADIUS)
 			return true;
 	}
 	return false;

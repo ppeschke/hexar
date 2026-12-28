@@ -25,6 +25,8 @@ public:
 	bool Seated() { return seated && network.IsConnected(0); }
 	// True once there's no point going on: the server refused us.
 	bool Ended() const { return ended; }
+	// Which seat we have, from 0; -1 before the first one.
+	int Seat() const { return seat; }
 	std::string WhyEnded() const { return why; }
 
 private:
@@ -44,5 +46,6 @@ private:
 	std::atomic<bool> seated;
 	std::atomic<bool> ended;
 	std::string why;
+	int seat = -1;
 };
 }

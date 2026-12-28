@@ -19,6 +19,9 @@ public:
 	virtual void handleButtonPress(InputEvent e) = 0;
 
 protected:
+	// Tab, and every key while chat is being typed. True if it was one of those.
+	bool handleTyping(InputEvent e);
+
 	Game* thegame;
 	NetworkClient* Client;
 };

@@ -36,6 +36,7 @@ private:
 	void HandleJoin(SOCKET s, const JoinGame& request);
 	void HandleChat(const std::string& text, unsigned int clientNum);
 	void CheckConnections();
+	void SendStatus();
 	int SeatForSocket(SOCKET s);
 
 	Game thegame;
@@ -43,6 +44,7 @@ private:
 	bool running;
 	bool seatsOpen;
 	bool seated[MAX_PLAYERS];	// who we think is connected; CheckConnections compares it with the network
+	GameStatus lastStatus;		// what everyone was last told
 	char gameSession[8];
 	char sessions[MAX_PLAYERS][8];	// each seat's own; empty until someone has had it
 };

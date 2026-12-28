@@ -8,6 +8,7 @@ out vec3 Normal;
 uniform mat4 world;
 uniform mat4 view;
 uniform mat4 projection;
+uniform vec2 nudge;	// moves the picture of it, in half windows; for outlines
 
 void main()
 {
@@ -15,4 +16,5 @@ void main()
 	Position = at.xyz;
 	Normal = mat3(world) * aNormal;	// fine while models are only scaled evenly
 	gl_Position = projection * view * at;
+	gl_Position.xy += nudge * gl_Position.w;
 }

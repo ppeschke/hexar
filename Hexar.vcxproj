@@ -96,10 +96,10 @@
     <ClInclude Include="client\InputEvent.h" />
     <ClInclude Include="client\InputHandler.h" />
     <ClInclude Include="client\MenuInputHandler.h" />
-    <ClInclude Include="client\Message.h" />
     <ClInclude Include="client\MessageQueue.h" />
     <ClInclude Include="client\NetworkClient.h" />
     <ClInclude Include="client\SessionFile.h" />
+    <ClInclude Include="client\audio.h" />
     <ClInclude Include="client\Shader.h" />
     <ClInclude Include="client\TextRenderer.h" />
     <ClInclude Include="client\base.h" />
@@ -110,8 +110,9 @@
     <ClInclude Include="client\outpost.h" />
     <ClInclude Include="client\renderer.h" />
     <ClInclude Include="client\rotator.h" />
-    <ClInclude Include="client\stb_image.h" />
     <ClInclude Include="client\turret.h" />
+    <ClInclude Include="client\flare.h" />
+    <ClInclude Include="client\ui.h" />
     <ClInclude Include="client\window.h" />
     <ClInclude Include="client\xfile.h" />
     <ClInclude Include="color.h" />
@@ -134,10 +135,10 @@
     <ClCompile Include="client\InputEvent.cpp" />
     <ClCompile Include="client\InputHandler.cpp" />
     <ClCompile Include="client\MenuInputHandler.cpp" />
-    <ClCompile Include="client\Message.cpp" />
     <ClCompile Include="client\MessageQueue.cpp" />
     <ClCompile Include="client\NetworkClient.cpp" />
     <ClCompile Include="client\SessionFile.cpp" />
+    <ClCompile Include="client\audio.cpp" />
     <ClCompile Include="client\Shader.cpp" />
     <ClCompile Include="client\TextRenderer.cpp" />
     <ClCompile Include="client\actions.cpp" />
@@ -150,6 +151,8 @@
     <ClCompile Include="client\renderer.cpp" />
     <ClCompile Include="client\rotator.cpp" />
     <ClCompile Include="client\turret.cpp" />
+    <ClCompile Include="client\flare.cpp" />
+    <ClCompile Include="client\ui.cpp" />
     <ClCompile Include="client\window.cpp" />
     <ClCompile Include="client\xfile.cpp" />
     <ClCompile Include="common.cpp" />
@@ -167,7 +170,8 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <None Include="assets\image.fs" />
+    <None Include="assets\shape.fs" />
+    <None Include="assets\glow.fs" />
     <None Include="assets\model.fs" />
     <None Include="assets\model.vs" />
     <None Include="assets\text.fs" />

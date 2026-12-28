@@ -21,5 +21,6 @@ public:
 	MODEL* m;
 	int i;
 	int p;
+	int wait = 0;	// see PieceWait
 };
 }

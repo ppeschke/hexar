@@ -47,6 +47,7 @@ server::server(unsigned short players) : thegame(players), network(nSERVER, 0)
 	for (int i = 0; i < MAX_PLAYERS; ++i)
 		seated[i] = false;
 	memset(sessions, 0, sizeof(sessions));
+	memset(&lastStatus, 0, sizeof(lastStatus));
 	NewSession(gameSession);
 
 	if (players < 1 || players > MAX_PLAYERS)
@@ -64,7 +65,7 @@ server::~server(void)
 
 void server::Send(const string& text, unsigned int clientNum)
 {
-	SendComreg(clientNum, ctSTRING, text.data(), text.size());
+	SendComreg(clientNum, ctNOTICE, text.data(), text.size());
 }
 
 void server::Broadcast(const string& text)
@@ -113,6 +114,7 @@ void server::handleMessages()
 			ProcessMessage(nm);
 	}
 	CheckConnections();
+	SendStatus();
 }
 
 void server::ProcessMessage(const NetworkMessage& nm)
@@ -194,6 +196,10 @@ void server::HandleJoin(SOCKET s, const JoinGame& request)
 	memcpy(jg.clientSession, sessions[seat], 8);
 	AddComreg(&msg, ctJOINGAME, &jg, sizeof(jg));
 	network.Send(static_cast<uint8_t>(seat), msg);
+	// Have SendStatus tell everything again.
+	memset(&lastStatus, 0, sizeof(lastStatus));
+	for (base* obj : thegame.objects)
+		obj->toldWait = -1;
 
 	cout << "Player " << seat + 1 << " has " << (rejoin ? "re" : "") << "connected." << endl;
 	if (seatsOpen)
@@ -232,9 +238,39 @@ void server::CheckConnections()
 	}
 }
 
+// Tells everyone how things stand, if that has changed since the last time.
+void server::SendStatus()
+{
+	for (base* obj : thegame.objects)
+	{
+		int wait = (obj->moved ? 1 : obj->cooldown);
+		if ("hexagon" == obj->_type || wait == obj->toldWait)
+			continue;
+		obj->toldWait = wait;
+		PieceWait pw = { static_cast<uint8_t>(obj->i), static_cast<uint8_t>(obj->p), static_cast<uint8_t>(wait) };
+		BroadcastComreg(ctWAIT, &pw, sizeof(pw));
+	}
+
+	GameStatus status = {};
+	status.playerCount = static_cast<uint8_t>(MaxClients());
+	status.turn = thegame.over ? NO_SEAT : static_cast<uint8_t>(thegame.turn - 1);
+	status.over = thegame.over && !thegame.objects.empty();
+	for (int i = 0; i < MaxClients(); ++i)
+	{
+		SeatStatus& seat = status.seats[i];
+		seat.color = static_cast<uint8_t>(thegame.players[i].c);
+		seat.connected = seated[i];
+		seat.active = thegame.players[i].active;
+	}
+	if (0 == memcmp(&status, &lastStatus, sizeof(status)))
+		return;
+	lastStatus = status;
+	BroadcastComreg(ctSTATUS, &status, sizeof(status));
+}
+
 void server::HandleChat(const string& text, unsigned int clientNum)
 {
 	if (text.empty())
 		return;
-	Broadcast(thegame.players[clientNum].c != white ? PlayerName(clientNum) + ": " + text : text);
+	Broadcast(PlayerName(clientNum) + ": " + text);
 }

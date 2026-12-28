@@ -1,0 +1,13 @@
+#pragma once
+
+// Everything around the board: whose turn it is, the players, the messages, the credits, and the buttons.
+namespace client
+{
+
+class Game;
+
+// Draws it on top of the board, and notes where the buttons are.
+void DrawUI(Game* thegame);
+// The key that the button under the pointer stands for, or 0 if there's no button there.
+char ButtonUnderPointer(const Game* thegame);
+}

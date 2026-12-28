@@ -1,0 +1,17 @@
+#pragma once
+
+namespace client
+{
+
+// All the sounds are made in audio.cpp; there are no sound files.
+// Without a working sound device the game just runs silently, and all of these do nothing.
+void OpenAudio();
+void CloseAudio();
+
+// The background: a quiet, random blip every now and then. Call it every frame.
+void RunAudio(float seconds);
+
+void PlayHover();		// the pointer has entered a tile
+void PlayPurchase();	// someone has bought a tile or a piece
+void PlayDestroyed();	// a piece has been shot or beaten
+}

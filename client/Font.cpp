@@ -196,6 +196,19 @@ std::vector<std::string> Font::WrapText(const std::string& text, int maxWidth) c
 		if (word.empty())
 			continue;
 
+		// A word that's too long on its own fills whole lines until the rest of it fits.
+		while (word.size() > 1 && MeasureText(word) > maxWidth)
+		{
+			size_t fits = word.size() - 1;
+			while (fits > 1 && MeasureText(word.substr(0, fits)) > maxWidth)
+				--fits;
+			if (!line.empty())
+				lines.push_back(line);
+			line.clear();
+			lines.push_back(word.substr(0, fits));
+			word = word.substr(fits);
+		}
+
 		std::string candidate = line.empty() ? word : line + " " + word;
 		if (!line.empty() && MeasureText(candidate) > maxWidth)
 		{

@@ -88,6 +88,7 @@ void NetworkClient::TakeSeat(const JoinGame& jg)
 	memcpy(clientSession, jg.clientSession, 8);
 	LeaveLockWrapper(sessionLock);
 	file.Save(jg.gameSession, jg.clientSession);
+	seat = jg.playerNum;
 	seated = true;
 }
 

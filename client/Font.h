@@ -29,7 +29,7 @@ public:
 	const Glyph* GetGlyph(char c) const;	// nullptr for characters outside the atlas
 	int MeasureText(const std::string& text) const;
 	// Breaks text at spaces into lines no wider than maxWidth. A single word
-	// that is wider than maxWidth gets a line to itself.
+	// that is wider than maxWidth is broken up too.
 	std::vector<std::string> WrapText(const std::string& text, int maxWidth) const;
 
 	int LineHeight() const { return lineHeight; }
