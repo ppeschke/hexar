@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Client">
+      <UniqueIdentifier>{5d0c0f2e-7f0b-4a53-9d0e-0b6b3f6f1a01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Server">
+      <UniqueIdentifier>{5d0c0f2e-7f0b-4a53-9d0e-0b6b3f6f1a02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shared">
+      <UniqueIdentifier>{5d0c0f2e-7f0b-4a53-9d0e-0b6b3f6f1a03}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{5d0c0f2e-7f0b-4a53-9d0e-0b6b3f6f1a04}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Network.h">
+      <Filter>Shared</Filter>
+    </ClInclude>
+    <ClInclude Include="NetworkMessage.h">
+      <Filter>Shared</Filter>
+    </ClInclude>
+    <ClInclude Include="color.h">
+      <Filter>Shared</Filter>
+    </ClInclude>
+    <ClInclude Include="common.h">
+      <Filter>Shared</Filter>
+    </ClInclude>
+    <ClInclude Include="client\Camera.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\Font.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\GameInputHandler.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\InputEvent.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\InputHandler.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\MenuInputHandler.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\Message.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\MessageQueue.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\NetworkClient.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\Shader.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\TextRenderer.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\base.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\clientloop.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\game.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\hexagon.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\model.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\outpost.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\renderer.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\rotator.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\stb_image.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\turret.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\window.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="client\xfile.h">
+      <Filter>Client</Filter>
+    </ClInclude>
+    <ClInclude Include="server\base.h">
+      <Filter>Server</Filter>
+    </ClInclude>
+    <ClInclude Include="server\game.h">
+      <Filter>Server</Filter>
+    </ClInclude>
+    <ClInclude Include="server\global.h">
+      <Filter>Server</Filter>
+    </ClInclude>
+    <ClInclude Include="server\hexagon.h">
+      <Filter>Server</Filter>
+    </ClInclude>
+    <ClInclude Include="server\player.h">
+      <Filter>Server</Filter>
+    </ClInclude>
+    <ClInclude Include="server\rotator.h">
+      <Filter>Server</Filter>
+    </ClInclude>
+    <ClInclude Include="server\server.h">
+      <Filter>Server</Filter>
+    </ClInclude>
+    <ClInclude Include="server\serverloop.h">
+      <Filter>Server</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Network.cpp">
+      <Filter>Shared</Filter>
+    </ClCompile>
+    <ClCompile Include="NetworkMessage.cpp">
+      <Filter>Shared</Filter>
+    </ClCompile>
+    <ClCompile Include="common.cpp">
+      <Filter>Shared</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>Shared</Filter>
+    </ClCompile>
+    <ClCompile Include="client\Camera.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\Font.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\GameInputHandler.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\InputEvent.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\InputHandler.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\MenuInputHandler.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\Message.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\MessageQueue.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\NetworkClient.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\Shader.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\TextRenderer.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\actions.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\base.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\clientloop.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\game.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\hexagon.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\logic.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\outpost.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\renderer.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\rotator.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\turret.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\window.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="client\xfile.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
+    <ClCompile Include="server\base.cpp">
+      <Filter>Server</Filter>
+    </ClCompile>
+    <ClCompile Include="server\game.cpp">
+      <Filter>Server</Filter>
+    </ClCompile>
+    <ClCompile Include="server\gameplay.cpp">
+      <Filter>Server</Filter>
+    </ClCompile>
+    <ClCompile Include="server\hexagon.cpp">
+      <Filter>Server</Filter>
+    </ClCompile>
+    <ClCompile Include="server\player.cpp">
+      <Filter>Server</Filter>
+    </ClCompile>
+    <ClCompile Include="server\rotator.cpp">
+      <Filter>Server</Filter>
+    </ClCompile>
+    <ClCompile Include="server\server.cpp">
+      <Filter>Server</Filter>
+    </ClCompile>
+    <ClCompile Include="server\serverloop.cpp">
+      <Filter>Server</Filter>
+    </ClCompile>
+    <ClCompile Include="..\glad\src\glad.c">
+      <Filter>Client</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="assets\image.fs">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="assets\model.fs">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="assets\model.vs">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="assets\text.fs">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="assets\text.vs">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="TODO.md" />
+    <None Include="vcpkg.json" />
+    <None Include="vcpkg-configuration.json" />
+  </ItemGroup>
+</Project>

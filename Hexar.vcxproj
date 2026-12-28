@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- x64 only: the GLFW library in ..\glfw\lib-vc2022 is. -->
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{ae79e8df-c1dc-4533-81e1-5a7739fac780}</ProjectGuid>
+    <RootNamespace>Hexar</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg">
+    <!-- FreeType comes from vcpkg.json, using the vcpkg that ships with Visual Studio. -->
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+  </PropertyGroup>
+  <Import Project="$(VsInstallRoot)\VC\vcpkg\scripts\buildsystems\msbuild\vcpkg.props" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\glad\include;$(ProjectDir)..\glfw\include;$(ProjectDir)..\glm;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- server\ and client\ have files with the same names, so their .obj files need folders too -->
+      <ObjectFileName>$(IntDir)%(RelativeDir)</ObjectFileName>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\glfw\lib-vc2022;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\glad\include;$(ProjectDir)..\glfw\include;$(ProjectDir)..\glm;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- server\ and client\ have files with the same names, so their .obj files need folders too -->
+      <ObjectFileName>$(IntDir)%(RelativeDir)</ObjectFileName>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\glfw\lib-vc2022;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="Network.h" />
+    <ClInclude Include="NetworkMessage.h" />
+    <ClInclude Include="client\Camera.h" />
+    <ClInclude Include="client\Font.h" />
+    <ClInclude Include="client\GameInputHandler.h" />
+    <ClInclude Include="client\InputEvent.h" />
+    <ClInclude Include="client\InputHandler.h" />
+    <ClInclude Include="client\MenuInputHandler.h" />
+    <ClInclude Include="client\Message.h" />
+    <ClInclude Include="client\MessageQueue.h" />
+    <ClInclude Include="client\NetworkClient.h" />
+    <ClInclude Include="client\Shader.h" />
+    <ClInclude Include="client\TextRenderer.h" />
+    <ClInclude Include="client\base.h" />
+    <ClInclude Include="client\clientloop.h" />
+    <ClInclude Include="client\game.h" />
+    <ClInclude Include="client\hexagon.h" />
+    <ClInclude Include="client\model.h" />
+    <ClInclude Include="client\outpost.h" />
+    <ClInclude Include="client\renderer.h" />
+    <ClInclude Include="client\rotator.h" />
+    <ClInclude Include="client\stb_image.h" />
+    <ClInclude Include="client\turret.h" />
+    <ClInclude Include="client\window.h" />
+    <ClInclude Include="client\xfile.h" />
+    <ClInclude Include="color.h" />
+    <ClInclude Include="common.h" />
+    <ClInclude Include="server\base.h" />
+    <ClInclude Include="server\game.h" />
+    <ClInclude Include="server\global.h" />
+    <ClInclude Include="server\hexagon.h" />
+    <ClInclude Include="server\player.h" />
+    <ClInclude Include="server\rotator.h" />
+    <ClInclude Include="server\server.h" />
+    <ClInclude Include="server\serverloop.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Network.cpp" />
+    <ClCompile Include="NetworkMessage.cpp" />
+    <ClCompile Include="client\Camera.cpp" />
+    <ClCompile Include="client\Font.cpp" />
+    <ClCompile Include="client\GameInputHandler.cpp" />
+    <ClCompile Include="client\InputEvent.cpp" />
+    <ClCompile Include="client\InputHandler.cpp" />
+    <ClCompile Include="client\MenuInputHandler.cpp" />
+    <ClCompile Include="client\Message.cpp" />
+    <ClCompile Include="client\MessageQueue.cpp" />
+    <ClCompile Include="client\NetworkClient.cpp" />
+    <ClCompile Include="client\Shader.cpp" />
+    <ClCompile Include="client\TextRenderer.cpp" />
+    <ClCompile Include="client\actions.cpp" />
+    <ClCompile Include="client\base.cpp" />
+    <ClCompile Include="client\clientloop.cpp" />
+    <ClCompile Include="client\game.cpp" />
+    <ClCompile Include="client\hexagon.cpp" />
+    <ClCompile Include="client\logic.cpp" />
+    <ClCompile Include="client\outpost.cpp" />
+    <ClCompile Include="client\renderer.cpp" />
+    <ClCompile Include="client\rotator.cpp" />
+    <ClCompile Include="client\turret.cpp" />
+    <ClCompile Include="client\window.cpp" />
+    <ClCompile Include="client\xfile.cpp" />
+    <ClCompile Include="common.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="server\base.cpp" />
+    <ClCompile Include="server\game.cpp" />
+    <ClCompile Include="server\gameplay.cpp" />
+    <ClCompile Include="server\hexagon.cpp" />
+    <ClCompile Include="server\player.cpp" />
+    <ClCompile Include="server\rotator.cpp" />
+    <ClCompile Include="server\server.cpp" />
+    <ClCompile Include="server\serverloop.cpp" />
+    <ClCompile Include="..\glad\src\glad.c">
+      <ObjectFileName>$(IntDir)glad.obj</ObjectFileName>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="assets\image.fs" />
+    <None Include="assets\model.fs" />
+    <None Include="assets\model.vs" />
+    <None Include="assets\text.fs" />
+    <None Include="assets\text.vs" />
+    <None Include="TODO.md" />
+    <None Include="vcpkg.json" />
+    <None Include="vcpkg-configuration.json" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VsInstallRoot)\VC\vcpkg\scripts\buildsystems\msbuild\vcpkg.targets" />
+  </ImportGroup>
+</Project>
