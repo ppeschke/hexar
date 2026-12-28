@@ -26,7 +26,7 @@ That hosts a two-player game and plays in it. The other player runs `Hexar.exe -
 - The server listens on TCP port 17000 (`HEXAR_PORT`) and logs to stdout. A client logs to `hexarclient.log` in the folder it was started in.
 - There are no automated tests. Check a change by building Debug and Release and playing it with as many clients as it concerns.
 
-Controls: click a tile to buy it, or press B, T or W and click to put a base, turret or walker on it. M moves a walker and F fires a turret: click the piece, unless only one can do it, and then an outlined tile. S sells the piece you click. The same key again takes it back. Space ends the turn, Tab opens the chat, Escape leaves, and 1 to 6 pick a color. Every one of these except clicking tiles is also a button on screen.
+Controls: click a tile to buy it, or press B, T or W and click to put a base, turret or walker on it. M moves a walker and F fires a turret: click the piece, unless only one can do it, and then an outlined tile. S sells the piece you click. The same key again takes it back. Space ends the turn, Tab opens the chat, Escape leaves, and 1 to 6 pick a color. Every one of these except clicking tiles is also a button on screen. The speaker has no key: scroll over it to change the volume, click it to mute. That's kept in `HexarSound.txt`, in the folder the game was started in.
 
 ## Layout
 

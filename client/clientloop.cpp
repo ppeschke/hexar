@@ -53,6 +53,17 @@ static void HandleInputs(list<InputEvent>& events, Game* thegame)
 			h->handleButtonPress(e);
 		else if(e.getPressed() == '!')
 			h->handleMouseMove(e);
+		else if(e.getPressed() == '^' || e.getPressed() == 'v')
+		{
+			//the wheel only does something over the speaker, with a tick to hear the volume by
+			if(ButtonUnderPointer(thegame) == SOUND_BUTTON)
+			{
+				ChangeVolume(e.getPressed() == '^' ? 5 : -5);
+				PlayHover();
+			}
+		}
+		else if(ButtonUnderPointer(thegame) == SOUND_BUTTON)
+			ToggleMute();
 		else if(char key = ButtonUnderPointer(thegame))
 		{
 			//the same as its key, but it's never part of what's being typed

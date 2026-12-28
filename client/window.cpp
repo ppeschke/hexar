@@ -62,6 +62,16 @@ namespace
 			events.push_back(InputEvent(mouse, '!', -1.0f, -1.0f));
 	}
 
+	// One event for every notch: a touchpad turns the wheel in much smaller steps.
+	void OnScroll(GLFWwindow*, double, double y)
+	{
+		static double turned = 0.0;
+		for (turned += y; turned >= 1.0; turned -= 1.0)
+			events.push_back(InputEvent(mouse, '^', 0.0f, 0.0f));
+		for (; turned <= -1.0; turned += 1.0)
+			events.push_back(InputEvent(mouse, 'v', 0.0f, 0.0f));
+	}
+
 	void OnMouseButton(GLFWwindow*, int button, int action, int)
 	{
 		if (GLFW_MOUSE_BUTTON_LEFT == button && GLFW_RELEASE == action)
@@ -100,6 +110,7 @@ bool OpenGameWindow(string& problem)
 	glfwSetKeyCallback(window, OnKey);
 	glfwSetCharCallback(window, OnChar);
 	glfwSetMouseButtonCallback(window, OnMouseButton);
+	glfwSetScrollCallback(window, OnScroll);
 	glfwSetCursorPosCallback(window, OnMouseMove);
 	glfwSetCursorEnterCallback(window, OnMouseEnter);
 	return true;

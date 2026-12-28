@@ -6,6 +6,7 @@
 #include "audio.h"
 #include "server/global.h"
 #include <algorithm>
+#include <cmath>
 using namespace std;
 
 namespace client
@@ -99,6 +100,53 @@ namespace
 		bool lit = AddButton(thegame, key, left - 10, baseline - 26, left + width + 10, baseline + 16);
 		DrawWords(tsNOTE, name, left, baseline, lit ? WHITE : PLAIN);
 		DrawWords(tsNOTE, keyName, left + nameWidth, baseline, lit ? PLAIN : DIM);
+	}
+
+	void DrawLine(glm::vec2 from, glm::vec2 to, float width, const Paint& paint)
+	{
+		const glm::vec2 along = glm::normalize(to - from) * width / 2.0f;
+		const glm::vec2 side(along.y, -along.x);
+		FillShape({ from + side, to + side, to - side, from - side }, paint);
+	}
+
+	// A speaker with up to two waves for the volume, or a cross when there's no sound. The wheel over it changes the
+	// volume, and a click mutes it.
+	void DrawSpeaker(Game* thegame)
+	{
+		const float x = 1008.0f, y = 660.0f;	//its middle
+		const bool lit = AddButton(thegame, SOUND_BUTTON, x - 26, y - 24, x + 26, y + 24);
+		const bool silent = Muted() || Volume() == 0;
+		const Paint paint = (lit ? WHITE : silent ? DIM : PLAIN);
+		FillShape({ { x - 14, y - 4 }, { x - 8, y - 4 }, { x - 8, y + 4 }, { x - 14, y + 4 } }, paint);
+		FillShape({ { x - 9, y - 4 }, { x - 2, y - 10 }, { x - 2, y + 10 }, { x - 9, y + 4 } }, paint);
+		if(silent)
+		{
+			DrawLine({ x + 4, y - 5 }, { x + 14, y + 5 }, 2.0f, paint);
+			DrawLine({ x + 4, y + 5 }, { x + 14, y - 5 }, 2.0f, paint);
+		}
+		for(int wave = 1; !silent && wave <= (Volume() > 50 ? 2 : 1); ++wave)
+		{
+			const int steps = 10;
+			glm::vec2 last;
+			for(int i = 0; i <= steps; ++i)
+			{
+				const float angle = glm::radians(-45.0f + 90.0f * i / steps);
+				const glm::vec2 at(x - 2 + 7 * wave * cos(angle), y + 7 * wave * sin(angle));
+				if(i > 0)
+					DrawLine(last, at, 2.0f, paint);
+				last = at;
+			}
+		}
+		if(!lit)
+			return;
+		const string state = (Muted() ? "Sound off" : "Volume " + toString(Volume()) + "%");
+		const string help = (Muted() ? "Click to turn it on" : "Click to mute, scroll to change");
+		const float half = WordsWidth(tsSMALL, help) / 2 + 12, top = y - 78;
+		const Shape box = { { x - half, top }, { x + half, top }, { x + half, top + 50 }, { x - half, top + 50 } };
+		FillShape(box, BOX);
+		OutlineShape(box, 1.0f, OFF_LINE);
+		DrawWords(tsNOTE, state, x, top + 21, BRIGHT, alignCENTER);
+		DrawWords(tsSMALL, help, x, top + 40, DIM, alignCENTER);
 	}
 
 	// The top of a tile, a little larger than it is, so an outline goes around it.
@@ -555,6 +603,7 @@ void DrawUI(Game* thegame)
 		if(thegame->seated)
 			DrawChat(thegame, EDGE, thegame->typing ? 610.0f : 656.0f);
 	}
+	DrawSpeaker(thegame);
 	if(!thegame->setup || status.over || !thegame->ended.empty())
 		TextButton(thegame, ESCAPE, "Leave", "Esc", WINDOW_WIDTH - EDGE, 682, alignRIGHT);
 }

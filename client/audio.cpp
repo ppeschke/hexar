@@ -4,7 +4,9 @@
 #include <xaudio2.h>
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <random>
+#include <string>
 #include <vector>
 #include "audio.h"
 #include "common.h"
@@ -17,14 +19,17 @@ namespace client
 namespace
 {
 	// How loud each sound is at its peak, where 1 is as loud as it can get.
-	const float BLIP_VOLUME = 0.05f;	// the loudest; each one is somewhat quieter
-	const float HOVER_VOLUME = 0.04f;
-	const float PURCHASE_VOLUME = 0.12f;
-	const float DESTROYED_VOLUME = 0.25f;
+	const float BLIP_VOLUME = 0.025f;	// the loudest; each one is somewhat quieter
+	const float HOVER_VOLUME = 0.02f;
+	const float PURCHASE_VOLUME = 0.06f;
+	const float DESTROYED_VOLUME = 0.125f;
 
 	// Seconds of silence between the background's blips
-	const float SHORTEST_WAIT = 5.0f;
-	const float LONGEST_WAIT = 18.0f;
+	const float SHORTEST_WAIT = 2.5f;
+	const float LONGEST_WAIT = 8.0f;
+
+	const char* const VOLUME_FILE = "HexarSound.txt";	// the percentage, then "muted" if it is
+	const float SAVE_DELAY = 1.0f;	// so turning the wheel doesn't write the file at every step
 
 	const int SAMPLE_RATE = 48000;
 	const int VOICES = 16;	// how many sounds can play at once
@@ -46,6 +51,9 @@ namespace
 
 	Stereo hoverSound, purchaseSound, destroyedSound;
 	float untilBlip = 0.0f;
+	int volume = 100;
+	bool muted = false;
+	float untilSave = 0.0f;	// 0 when there's nothing to save
 	mt19937 dice{ random_device{}() };
 
 	float Random(float low, float high)
@@ -113,8 +121,8 @@ namespace
 				sample *= peak / loudest;
 	}
 
-	// One blip of the background: like a drop falling in a cave, but electronic, with echoes going off
-	// into the distance. No two are the same.
+	// One blip of the background: like a drop falling in a cave, but electronic, sometimes with a few
+	// faint echoes. No two are the same.
 	Stereo MakeBlip()
 	{
 		// steps of a scale in which any two notes sound fine together
@@ -132,12 +140,14 @@ namespace
 			sound = Tone(hz * 0.45f, hz * 0.3f, 0.06f, 0.01f, Random(0.12f, 0.2f));
 
 		Stereo blip;
-		float side = Random(0.2f, 0.8f), gap = Random(0.22f, 0.42f), volume = 1.0f;
-		for (int echo = 0; echo < 7; ++echo)
+		float side = Random(0.2f, 0.8f), gap = Random(0.18f, 0.3f), volume = 1.0f;
+		static const int echoCounts[] = { 0, 2, 3 };	// equally likely
+		const int echoes = echoCounts[uniform_int_distribution<int>(0, 2)(dice)];
+		for (int echo = 0; echo <= echoes; ++echo)	// the first is the blip itself
 		{
 			Mix(blip, sound, echo * gap, volume, side);
 			Soften(sound, 2200.0f);
-			volume *= 0.55f;
+			volume *= 0.35f;
 			side = 1.0f - side;
 		}
 		SetPeak(blip, BLIP_VOLUME * Random(0.4f, 1.0f));
@@ -182,8 +192,37 @@ namespace
 		return sound;
 	}
 
+	void ApplyVolume()
+	{
+		// Squared, because that's closer to how loud each step sounds.
+		const float v = volume / 100.0f;
+		if (output)
+			output->SetVolume(muted ? 0.0f : v * v);
+	}
+
+	void LoadVolume()
+	{
+		ifstream file(VOLUME_FILE);
+		int saved;
+		if (!(file >> saved))
+			return;	// never changed
+		volume = clamp(saved, 0, 100);
+		string word;
+		muted = (file >> word) && word == "muted";
+	}
+
+	void SaveVolume()
+	{
+		untilSave = 0.0f;
+		ofstream file(VOLUME_FILE);
+		if (!(file << volume << (muted ? " muted" : "") << endl))
+			FileLog(lWARN, "Couldn't save the volume to %s.", VOLUME_FILE);
+	}
+
 	void Play(const Stereo& sound, const char* name)
 	{
+		if (muted)
+			return;
 		for (Voice& voice : voices)
 		{
 			if (nullptr == voice.source)
@@ -207,6 +246,7 @@ namespace
 
 void OpenAudio()
 {
+	LoadVolume();
 	comStarted = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
 	HRESULT result = XAudio2Create(&engine);
 	if (SUCCEEDED(result))
@@ -237,10 +277,13 @@ void OpenAudio()
 	purchaseSound = MakePurchase();
 	destroyedSound = MakeDestroyed();
 	untilBlip = SHORTEST_WAIT;
+	ApplyVolume();
 }
 
 void CloseAudio()
 {
+	if (untilSave > 0.0f)
+		SaveVolume();
 	for (Voice& voice : voices)
 	{
 		if (voice.source)
@@ -261,6 +304,9 @@ void CloseAudio()
 
 void RunAudio(float seconds)
 {
+	if (untilSave > 0.0f && (untilSave -= seconds) <= 0.0f)
+		SaveVolume();
+
 	untilBlip -= seconds;
 	if (nullptr == engine || untilBlip > 0.0f)
 		return;
@@ -282,5 +328,31 @@ void PlayPurchase()
 void PlayDestroyed()
 {
 	Play(destroyedSound, "destroyed");
+}
+
+int Volume()
+{
+	return volume;
+}
+
+bool Muted()
+{
+	return muted;
+}
+
+void ToggleMute()
+{
+	muted = !muted;
+	untilSave = SAVE_DELAY;
+	ApplyVolume();
+}
+
+void ChangeVolume(int percent)
+{
+	volume = clamp(volume + percent, 0, 100);
+	if (percent > 0)
+		muted = false;
+	untilSave = SAVE_DELAY;
+	ApplyVolume();
 }
 }

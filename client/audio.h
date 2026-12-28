@@ -14,4 +14,10 @@ void RunAudio(float seconds);
 void PlayHover();		// the pointer has entered a tile
 void PlayPurchase();	// someone has bought a tile or a piece
 void PlayDestroyed();	// a piece has been shot or beaten
+
+// The volume, as a percentage, goes for everything. It's kept in HexarSound.txt, in the folder the game was started in.
+int Volume();
+bool Muted();
+void ToggleMute();
+void ChangeVolume(int percent);	// up or down by this much; turning it up also unmutes
 }
