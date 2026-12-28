@@ -9,6 +9,6 @@ public:
 	~player(void);
 
 	color c;
-	bool active;
+	bool active;	// still in the game: false once they've lost all their land
 	int credits;
 };

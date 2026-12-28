@@ -16,6 +16,13 @@ static void SendBuy(NetworkClient* Client, ItemType item, const base* tile)
 	Client->SendComreg(ctBUY, &bi, sizeof(bi));
 }
 
+// What the next click does. A tile already picked for another command doesn't count for this one.
+static void SetCommand(Game* thegame, char command)
+{
+	thegame->command = command;
+	thegame->sel1 = thegame->sel2 = nullptr;
+}
+
 GameInputHandler::GameInputHandler(Game* g, NetworkClient* c) : InputHandler(g, c)
 {
 }
@@ -43,7 +50,8 @@ void GameInputHandler::handleMouseClick(InputEvent e)
 			thegame->sel1 = nullptr;
 		}
 		break;
-	case 'M':
+	case 'M':	//move or fire: from one tile to another
+	case 'F':
 		if(thegame->sel1 == nullptr)
 		{
 			//may set i and p
@@ -68,9 +76,18 @@ void GameInputHandler::handleMouseClick(InputEvent e)
 			if(i != -1 && p != -1)
 			{
 				thegame->sel2 = getHexagon(thegame, i, p);
-				MoveItem mi = { static_cast<uint8_t>(thegame->sel1->i), static_cast<uint8_t>(thegame->sel1->p),
-					static_cast<uint8_t>(thegame->sel2->i), static_cast<uint8_t>(thegame->sel2->p) };
-				Client->SendComreg(ctMOVE, &mi, sizeof(mi));
+				if(thegame->command == 'M')
+				{
+					MoveItem mi = { static_cast<uint8_t>(thegame->sel1->i), static_cast<uint8_t>(thegame->sel1->p),
+						static_cast<uint8_t>(thegame->sel2->i), static_cast<uint8_t>(thegame->sel2->p) };
+					Client->SendComreg(ctMOVE, &mi, sizeof(mi));
+				}
+				else
+				{
+					FireItem fi = { static_cast<uint8_t>(thegame->sel1->i), static_cast<uint8_t>(thegame->sel1->p),
+						static_cast<uint8_t>(thegame->sel2->i), static_cast<uint8_t>(thegame->sel2->p) };
+					Client->SendComreg(ctFIRE, &fi, sizeof(fi));
+				}
 				thegame->command = ' ';
 				thegame->sel1 = nullptr;
 				thegame->sel2 = nullptr;
@@ -162,23 +179,27 @@ void GameInputHandler::handleButtonPress(InputEvent e)
 			break;
 		case 't':
 		case 'T':
-			thegame->command = 'T';
+			SetCommand(thegame, 'T');
 			break;
 		case 'w':
 		case 'W':
-			thegame->command = 'W';
+			SetCommand(thegame, 'W');
 			break;
 		case 'b':
 		case 'B':
-			thegame->command = 'B';
+			SetCommand(thegame, 'B');
 			break;
 		case 'm':
 		case 'M':
-			thegame->command = 'M';
+			SetCommand(thegame, 'M');
+			break;
+		case 'f':
+		case 'F':
+			SetCommand(thegame, 'F');
 			break;
 		case 'g':
 		case 'G':
-			thegame->command = 'G';
+			SetCommand(thegame, 'G');
 			break;
 		case ' ':
 			Client->SendComreg(ctENDTURN);

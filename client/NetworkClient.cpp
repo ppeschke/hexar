@@ -1,14 +1,27 @@
 #include "NetworkClient.h"
 #include "common.h"
+#include <chrono>
+#include <cstring>
 using namespace std;
 
 #define RETRY_MS 500
+#define SEAT_RETRY_MS 3000	// after a ctSEATBUSY: the server's check of the other connection takes up to 3 s
 
 namespace client
 {
 
-NetworkClient::NetworkClient(uint32_t address) : network(nCLIENT, address), seated(false), ended(false)
+// Milliseconds, counted from no particular moment.
+static uint64_t GetTicks()
 {
+	return chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+NetworkClient::NetworkClient(uint32_t address) : network(nCLIENT, address), retryAt(0), seated(false), ended(false)
+{
+	memset(gameSession, 0, sizeof(gameSession));
+	memset(clientSession, 0, sizeof(clientSession));
+	file.Load(gameSession, clientSession);
+	sessionLock = CreateLockWrapper();
 	connectThread = 0;
 	stop = CreateEventWrapper();
 	if (network.Startup())
@@ -31,6 +44,7 @@ NetworkClient::~NetworkClient()
 	}
 	network.Shutdown();
 	DestroyEventWrapper(stop);
+	DestroyLockWrapper(sessionLock);
 }
 
 unsigned int __stdcall NetworkClient::ConnectThreadProc(void* param)
@@ -43,15 +57,38 @@ void NetworkClient::ConnectLoop()
 {
 	do
 	{
-		if (!network.IsConnected(0) && network.Connect())
+		if (!network.IsConnected(0) && GetTicks() >= retryAt)
 		{
-			const char noSession[8] = {};
-			NetworkMessage msg;
-			SetUpNetworkMessage(&msg, noSession, noSession);
-			AddComreg(&msg, ctJOINGAME, nullptr, 0);
-			network.Send(0, msg);
+			seated = false;
+			if (network.Connect())
+				AskForSeat();
 		}
-	} while (!WaitFor(stop, RETRY_MS) && !seated && !ended);
+	} while (!WaitFor(stop, RETRY_MS) && !ended);
+}
+
+void NetworkClient::AskForSeat()
+{
+	JoinGame jg = {};
+	EnterLockWrapper(sessionLock);
+	memcpy(jg.gameSession, gameSession, 8);
+	memcpy(jg.clientSession, clientSession, 8);
+	LeaveLockWrapper(sessionLock);
+
+	const char noSession[8] = {};
+	NetworkMessage msg;
+	SetUpNetworkMessage(&msg, noSession, noSession);
+	AddComreg(&msg, ctJOINGAME, &jg, sizeof(jg));
+	network.Send(0, msg);
+}
+
+void NetworkClient::TakeSeat(const JoinGame& jg)
+{
+	EnterLockWrapper(sessionLock);
+	memcpy(gameSession, jg.gameSession, 8);
+	memcpy(clientSession, jg.clientSession, 8);
+	LeaveLockWrapper(sessionLock);
+	file.Save(jg.gameSession, jg.clientSession);
+	seated = true;
 }
 
 void NetworkClient::SendChat(const string& message)
@@ -82,7 +119,13 @@ bool NetworkClient::NextMessage(LinkEntry& message)
 		switch (link.header.linkType)
 		{
 		case ctJOINGAME:
-			seated = true;
+			if (const JoinGame* jg = link.As<JoinGame>())
+				TakeSeat(*jg);
+			break;
+		case ctSEATBUSY:
+			FileLog(lINFO, "Our seat still has a connection; trying again shortly.");
+			retryAt = GetTicks() + SEAT_RETRY_MS;
+			network.Close(0);
 			break;
 		case ctJOINREFUSED:
 			why = link.AsString();
@@ -95,15 +138,5 @@ bool NetworkClient::NextMessage(LinkEntry& message)
 		}
 	}
 	return false;
-}
-
-bool NetworkClient::Ended()
-{
-	if (!ended && seated && !network.IsConnected(0))
-	{
-		why = "The connection to the server was lost.";
-		ended = true;
-	}
-	return ended;
 }
 }

@@ -54,6 +54,9 @@
     <ClInclude Include="client\NetworkClient.h">
       <Filter>Client</Filter>
     </ClInclude>
+    <ClInclude Include="client\SessionFile.h">
+      <Filter>Client</Filter>
+    </ClInclude>
     <ClInclude Include="client\Shader.h">
       <Filter>Client</Filter>
     </ClInclude>
@@ -161,6 +164,9 @@
     <ClCompile Include="client\NetworkClient.cpp">
       <Filter>Client</Filter>
     </ClCompile>
+    <ClCompile Include="client\SessionFile.cpp">
+      <Filter>Client</Filter>
+    </ClCompile>
     <ClCompile Include="client\Shader.cpp">
       <Filter>Client</Filter>
     </ClCompile>
@@ -247,7 +253,7 @@
     <None Include="assets\text.vs">
       <Filter>Assets</Filter>
     </None>
-    <None Include="TODO.md" />
+    <None Include="CLAUDE.md" />
     <None Include="vcpkg.json" />
     <None Include="vcpkg-configuration.json" />
   </ItemGroup>

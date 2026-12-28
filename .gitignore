@@ -73,3 +73,6 @@ Testing/
 *.user
 /x64/
 /Hexar/
+
+# Written by the game as it runs
+HexarSession*.txt

@@ -99,6 +99,7 @@
     <ClInclude Include="client\Message.h" />
     <ClInclude Include="client\MessageQueue.h" />
     <ClInclude Include="client\NetworkClient.h" />
+    <ClInclude Include="client\SessionFile.h" />
     <ClInclude Include="client\Shader.h" />
     <ClInclude Include="client\TextRenderer.h" />
     <ClInclude Include="client\base.h" />
@@ -136,6 +137,7 @@
     <ClCompile Include="client\Message.cpp" />
     <ClCompile Include="client\MessageQueue.cpp" />
     <ClCompile Include="client\NetworkClient.cpp" />
+    <ClCompile Include="client\SessionFile.cpp" />
     <ClCompile Include="client\Shader.cpp" />
     <ClCompile Include="client\TextRenderer.cpp" />
     <ClCompile Include="client\actions.cpp" />
@@ -170,7 +172,7 @@
     <None Include="assets\model.vs" />
     <None Include="assets\text.fs" />
     <None Include="assets\text.vs" />
-    <None Include="TODO.md" />
+    <None Include="CLAUDE.md" />
     <None Include="vcpkg.json" />
     <None Include="vcpkg-configuration.json" />
   </ItemGroup>

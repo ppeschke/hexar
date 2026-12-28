@@ -1,12 +1,21 @@
 #include "server.h"
 #include "game.h"
 #include "rotator.h"
+#include <cstring>
 #include <iostream>
+#include <random>
 using namespace std;
 
 #define MESSAGE_POLL_MS 100
 
 void doAction(const LinkEntry& link, unsigned int clientNum, server* Server);
+void CatchUp(server* Server, int seat);
+
+string ColorName(color c)
+{
+	static const string names[7] = { "White", "Red", "Green", "Blue", "Yellow", "Orange", "Cyan" };
+	return names[(int)c];
+}
 
 namespace
 {
@@ -19,6 +28,16 @@ namespace
 		AddComreg(&msg, type, comreg, size);
 		return msg;
 	}
+
+	// 8 random letters and digits.
+	void NewSession(char* session)
+	{
+		static const char letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+		random_device source;
+		uniform_int_distribution<int> pick(0, sizeof(letters) - 2);
+		for (int i = 0; i < 8; ++i)
+			session[i] = letters[pick(source)];
+	}
 }
 
 server::server(unsigned short players) : thegame(players), network(nSERVER, 0)
@@ -27,6 +46,8 @@ server::server(unsigned short players) : thegame(players), network(nSERVER, 0)
 	seatsOpen = true;
 	for (int i = 0; i < MAX_PLAYERS; ++i)
 		seated[i] = false;
+	memset(sessions, 0, sizeof(sessions));
+	NewSession(gameSession);
 
 	if (players < 1 || players > MAX_PLAYERS)
 	{
@@ -100,7 +121,8 @@ void server::ProcessMessage(const NetworkMessage& nm)
 	{
 		if (ctJOINGAME == link.header.linkType)
 		{
-			HandleJoin(nm.hSocket);
+			if (const JoinGame* request = link.As<JoinGame>())
+				HandleJoin(nm.hSocket, *request);
 			continue;
 		}
 
@@ -115,7 +137,7 @@ void server::ProcessMessage(const NetworkMessage& nm)
 	}
 }
 
-void server::HandleJoin(SOCKET s)
+void server::HandleJoin(SOCKET s, const JoinGame& request)
 {
 	if (SeatForSocket(s) >= 0)
 		return;	// already seated
@@ -123,18 +145,36 @@ void server::HandleJoin(SOCKET s)
 	// Notice anyone who has just left first, so their seat is announced as free before it's given away.
 	CheckConnections();
 
+	// Someone who had a seat in this game gets it back. A session from another game just counts as a first join.
 	int seat = -1;
-	for (int i = 0; seatsOpen && i < MaxClients(); ++i)
+	bool rejoin = false;
+	if ('\0' != request.clientSession[0] && 0 == memcmp(request.gameSession, gameSession, 8))
+	{
+		for (int i = 0; i < MaxClients(); ++i)
+		{
+			if (0 == memcmp(request.clientSession, sessions[i], 8))
+			{
+				seat = i;
+				rejoin = true;
+			}
+		}
+	}
+	for (int i = 0; seat < 0 && seatsOpen && i < MaxClients(); ++i)
 	{
 		if (!seated[i])
-		{
 			seat = i;
-			break;
-		}
 	}
 
 	NetworkMessage msg;
 	SetUpNetworkMessage(&msg, noSession, noSession);
+	if (rejoin && seated[seat])
+	{
+		// Their old connection may have died without closing, so find out.
+		AddComreg(&msg, ctSEATBUSY, nullptr, 0);
+		network.SendToSocket(s, msg);
+		network.Probe(static_cast<uint8_t>(seat));
+		return;
+	}
 	if (seat < 0)
 	{
 		string why = seatsOpen ? "This game is full." : "This game is already under way.";
@@ -146,13 +186,29 @@ void server::HandleJoin(SOCKET s)
 	if (!network.AssignPlayer(s, static_cast<uint8_t>(seat)))
 		return;	// it disconnected before we got to it
 	seated[seat] = true;
+	if (!rejoin)
+		NewSession(sessions[seat]);
 
 	JoinGame jg = { static_cast<uint8_t>(seat), static_cast<uint8_t>(MaxClients()) };
+	memcpy(jg.gameSession, gameSession, 8);
+	memcpy(jg.clientSession, sessions[seat], 8);
 	AddComreg(&msg, ctJOINGAME, &jg, sizeof(jg));
 	network.Send(static_cast<uint8_t>(seat), msg);
 
-	cout << "Player " << seat + 1 << " has connected." << endl;
-	Broadcast("Player " + to_string(seat + 1) + " has connected. Welcome!");
+	cout << "Player " << seat + 1 << " has " << (rejoin ? "re" : "") << "connected." << endl;
+	if (seatsOpen)
+		Broadcast("Player " + to_string(seat + 1) + " has connected. Welcome!");
+	else
+	{
+		CatchUp(this, seat);
+		Broadcast(PlayerName(seat) + " is back.");
+	}
+}
+
+string server::PlayerName(int seat)
+{
+	color c = thegame.players[seat].c;
+	return c != white ? ColorName(c) : "Player " + to_string(seat + 1);
 }
 
 void server::CheckConnections()
@@ -165,18 +221,20 @@ void server::CheckConnections()
 			seated[i] = false;
 			someoneLeft = true;
 			cout << "Player " << i + 1 << " has disconnected." << endl;
-			Broadcast("Player " + to_string(i + 1) + " has disconnected.");
+			Broadcast(PlayerName(i) + " has disconnected." + (seatsOpen ? "" : " Their seat is kept for them."));
 		}
 	}
+	// A game waits for a player who has left, but not once nobody is there.
 	if (someoneLeft && empty())
+	{
+		cout << "Everyone has left." << endl;
 		running = false;
+	}
 }
 
 void server::HandleChat(const string& text, unsigned int clientNum)
 {
 	if (text.empty())
 		return;
-	static const string colorNames[7] = { "White", "Red", "Green", "Blue", "Yellow", "Orange", "Cyan" };
-	color c = thegame.players[clientNum].c;
-	Broadcast(c != white ? colorNames[(int)c] + ": " + text : text);
+	Broadcast(thegame.players[clientNum].c != white ? PlayerName(clientNum) + ": " + text : text);
 }

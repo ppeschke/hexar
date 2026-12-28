@@ -2,5 +2,5 @@
   <Configurations>
     <Platform Name="x64" />
   </Configurations>
-  <Project Path="Hexar.vcxproj" />
+  <Project Path="Hexar.vcxproj" Id="ae79e8df-c1dc-4533-81e1-5a7739fac780" />
 </Solution>

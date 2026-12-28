@@ -18,4 +18,6 @@ public:
 	int i;
 	int p;
 	std::string _type;
+	bool moved = false;	// a walker, this turn
+	int cooldown = 0;	// how many more of its owner's turns until a turret can fire
 };

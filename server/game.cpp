@@ -5,6 +5,9 @@ using namespace std;
 Game::Game(unsigned int pN)
 {
 	playerNum = pN;
+	boardsize = 4;
+	if (boardsize < playerNum * 2)
+		boardsize = playerNum * 2;
 	over = true;
 	turn = 1;
 	players = new player[playerNum];

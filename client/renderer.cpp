@@ -218,9 +218,9 @@ void EndRender()
 	PresentWindow();
 }
 
-void AdjustCamera(float x, float y, float z)
+void AdjustCamera(float x, float y, float z, float lookAtX)
 {
-	view = glm::lookAtLH(glm::vec3(x, y, z), glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+	view = glm::lookAtLH(glm::vec3(lookAtX + x, y, z), glm::vec3(lookAtX, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
 	modelShader->use();
 	modelShader->setPointer("view", glm::value_ptr(view));
 }
@@ -239,6 +239,14 @@ bool PixelToBoard(float pixelX, float pixelY, float& x, float& z)
 	x = hit.x;
 	z = hit.z;
 	return true;
+}
+
+bool OnScreen(float x, float z, float margin)
+{
+	glm::vec4 viewport(0.0f, 0.0f, WINDOW_WIDTH, WINDOW_HEIGHT);
+	glm::vec3 at = glm::projectNO(glm::vec3(x, 0.0f, z), view, projection, viewport);
+	return at.z > 0.0f && at.z < 1.0f && at.x >= margin && at.x <= WINDOW_WIDTH - margin
+		&& at.y >= margin && at.y <= WINDOW_HEIGHT - margin;
 }
 
 void DrawModel(const MODEL* Model, float x, float y, float z, float scale, float rotation, color c)

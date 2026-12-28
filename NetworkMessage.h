@@ -5,14 +5,16 @@
 #include <vector>
 
 // Raise this whenever the types or structs below change: both sides drop a connection with another version.
-#define CURRENT_COMREG_VERSION 2
+#define CURRENT_COMREG_VERSION 5
 
 // When adding one, add its name to ComregTypeName too.
 enum ComregType
 {
-	ctJOINGAME,		// client -> server: asks for a seat, no payload
+	ctJOINGAME,		// client -> server: asks for a seat, or for its old one back (JoinGame)
 					// server -> client: the seat it was given (JoinGame)
 	ctJOINREFUSED,	// server -> a client it won't seat: the reason, as text
+	ctSEATBUSY,		// server -> a client whose seat still has a connection; no payload. The client tries again
+					// shortly, and the server meanwhile drops the other connection if it's dead.
 	ctSTRING,		// client -> server: a line of chat
 					// server -> client: a line to show, either chat or the server's own words
 
@@ -24,11 +26,13 @@ enum ComregType
 	ctSETUP,		// server -> everyone: build the board (BoardSetup)
 	ctPLAY,			// server -> everyone: the game begins, no payload
 
-	// The game. A client asks with ctGRAB, ctBUY or ctMOVE; if it's allowed, the server sends the same type to
+	// The game. A client asks with ctGRAB, ctBUY, ctMOVE or ctFIRE; if it's allowed, the server sends the same type to
 	// everyone, and otherwise it tells the client why not with a ctSTRING.
 	ctGRAB,			// both ways: a tile gets an owner (GrabTile)
 	ctBUY,			// both ways: a new piece on a tile (BuyItem)
-	ctMOVE,			// both ways: a piece goes to another tile (MoveItem)
+	ctMOVE,			// both ways: a piece goes to another tile, and any piece already there is beaten (MoveItem)
+	ctFIRE,			// both ways: a turret destroys the piece on another tile (FireItem)
+	ctSOLD,			// server -> everyone: a piece is gone, because its owner couldn't pay the upkeep (SoldItem)
 	ctENDTURN,		// client -> server: no payload
 	ctCREDITS,		// server -> client: how much money it has now (CreditsInfo)
 
@@ -59,7 +63,7 @@ struct NetworkHeader
 	uint8_t		linksCount;
 	uint32_t	finalLength;	// includes this NetworkHeader, the LinkHeaders and all comreg bytes
 	uint8_t		version;
-	char		game[8];		// sessions, for giving a dropped player their seat back. Hexar doesn't use them yet.
+	char		game[8];		// Hexar leaves these two empty: JoinGame carries the sessions
 	char		session[8];
 };
 
@@ -69,10 +73,13 @@ struct LinkHeader
 	uint8_t		linkType;
 };
 
+// From a client, only the sessions count: empty on a first join, or the ones it was given, to get its seat back.
 struct JoinGame
 {
 	uint8_t playerNum;		// this client's seat, from 0
 	uint8_t playerCount;	// seats in the game
+	char gameSession[8];	// which game this is
+	char clientSession[8];	// proves whose seat it is, so only that client is told
 };
 
 struct ColorChoice
@@ -115,6 +122,20 @@ struct MoveItem
 	uint8_t fromP;
 	uint8_t toI;
 	uint8_t toP;
+};
+
+struct FireItem
+{
+	uint8_t fromI;
+	uint8_t fromP;
+	uint8_t toI;
+	uint8_t toP;
+};
+
+struct SoldItem
+{
+	uint8_t i;
+	uint8_t p;
 };
 
 struct CreditsInfo

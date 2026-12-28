@@ -64,11 +64,25 @@ static void Move(Game* thegame, const MoveItem& mi)
 	base* hex = getHexagon(thegame, mi.toI, mi.toP);
 	if(!(item && hex))
 		return;
+	//the server only allows a move onto a piece that loses to this one
+	base* beaten = getItem(thegame, mi.toI, mi.toP);
+	if(beaten != item)
+		thegame->RemoveObj(beaten);
 	item->i = mi.toI;
 	item->p = mi.toP;
 	item->x = hex->x;
 	item->z = hex->z;
 	hex->c = item->c;
+}
+
+static void Fire(Game* thegame, const FireItem& fi)
+{
+	thegame->RemoveObj(getItem(thegame, fi.toI, fi.toP));
+}
+
+static void Sold(Game* thegame, const SoldItem& si)
+{
+	thegame->RemoveObj(getItem(thegame, si.i, si.p));
 }
 
 static void Credits(Game* thegame, const CreditsInfo& ci)
@@ -96,6 +110,10 @@ void doAction(Game* thegame, const LinkEntry& link)
 			thegame->messages.AddMessage(link.AsString(), 5.0f);
 		break;
 	case ctMENU:
+		//there can be an old board or menu if we've reconnected
+		thegame->CleanObjs();
+		thegame->setup = false;
+		thegame->playerColor = white;
 		thegame->messages.AddMessage("Pick your color", 5.0f);
 		SetupMenu(thegame);			//sets up a list of colored tiles for the user to pick their color
 		break;
@@ -119,6 +137,12 @@ void doAction(Game* thegame, const LinkEntry& link)
 		break;
 	case ctMOVE:
 		Handle<MoveItem>(thegame, link, Move);
+		break;
+	case ctFIRE:
+		Handle<FireItem>(thegame, link, Fire);
+		break;
+	case ctSOLD:
+		Handle<SoldItem>(thegame, link, Sold);
 		break;
 	case ctCREDITS:
 		Handle<CreditsInfo>(thegame, link, Credits);

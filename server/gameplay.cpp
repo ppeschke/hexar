@@ -5,8 +5,11 @@
 using namespace std;
 
 void nextTurn(server* Server);
+void CheckLand(server* Server, color c);
+bool nextTo(base* a, base* b);
 base* getHexagon(Game* thegame, int i, int p);
-base* stronger(base* a, base* b);
+int TilesApart(Game* thegame, int i1, int p1, int i2, int p2);
+bool Locked(Game* thegame, base* tile);
 bool next(Game* thegame, color c, int i, int p);
 base* getItem(Game* thegame, int i, int p);
 void recalculateMoney(player& p, server* Server);
@@ -23,17 +26,22 @@ static void EndTurn(unsigned int clientNum, server* Server)
 	Game* thegame = Server->getGame();
 	player& current = thegame->players[thegame->turn - 1];
 	recalculateMoney(current, Server);
-	if (current.credits < 1)
-	{
-		Server->Send("Game over for you.", clientNum);
-		current.active = false;
-	}
-	else
-		SendCredits(Server, clientNum, current);
-	string msg = "player";
-	msg += ((thegame->turn) - 1) + " has ended their turn.";
-	Server->Broadcast(msg);
+	SendCredits(Server, clientNum, current);
+	Server->Broadcast(Server->PlayerName(clientNum) + " has ended their turn.");
 	nextTurn(Server);
+}
+
+// Whether it's this player's turn. Tells them if it isn't.
+static bool MayAct(unsigned int clientNum, server* Server)
+{
+	Game* thegame = Server->getGame();
+	if (thegame->over)
+		Server->Send("There's no game going on right now.", clientNum);
+	else if (thegame->turn - 1 != static_cast<int>(clientNum))
+		Server->Send("It's " + Server->PlayerName(thegame->turn - 1) + "'s turn, not yours.", clientNum);
+	else
+		return true;
+	return false;
 }
 
 static void Grab(const GrabTile& gt, unsigned int clientNum, server* Server)
@@ -71,25 +79,94 @@ static void Move(const MoveItem& mi, unsigned int clientNum, server* Server)
 		Server->Send("You do not own that!", clientNum);
 		return;
 	}
+	if (item->_type != "walker")
+	{
+		Server->Send("Only walkers can move.", clientNum);
+		return;
+	}
 	base* hex = getHexagon(thegame, mi.toI, mi.toP);
 	base* other = getItem(thegame, mi.toI, mi.toP);
-	//if it's off the board, or there's something else there
-	if (!hex || (other && (stronger(item, other) != item || other->c == current.c || current.credits <= PLOTPRICE)))
+	//if it's off the board, or there's something there that it can't beat or pay for
+	if (!hex || (other && (other->_type == "base" || other->c == current.c || current.credits <= PLOTPRICE)))
 	{
 		Server->Send("You cannot move that object to that location.", clientNum);
 		return;
 	}
+	if (item->moved)
+	{
+		Server->Send("That walker has already moved this turn.", clientNum);
+		return;
+	}
+	if (!nextTo(item, hex))
+	{
+		Server->Send("Walkers can only move one space.", clientNum);
+		return;
+	}
+	if (hex->c != current.c && Locked(thegame, hex))
+	{
+		Server->Send("That land is locked until the base there is destroyed.", clientNum);
+		return;
+	}
+	item->moved = true;
+	cout << "Player" << thegame->turn << " has moved a " << item->_type;
+	if (other)
+	{
+		//a walker beats turrets and other walkers; the clients take it off the board themselves
+		cout << ", beating a " << other->_type;
+		thegame->objects.remove(other);
+		delete other;
+	}
+	cout << "." << endl;
 	item->i = hex->i;
 	item->p = hex->p;
 	item->x = hex->x;
 	item->z = hex->z;
-	cout << "Player" << thegame->turn << " has moved a " << item->_type << "." << endl;
 	//if the player doesn't own the second coords
-	if (current.c != hex->c)
+	color before = hex->c;
+	if (current.c != before)
+	{
 		current.credits -= PLOTPRICE;
+		hex->c = current.c;
+	}
 	SendCredits(Server, clientNum, current);
 	//player is implied by color of object moved, no need to send
 	Server->BroadcastComreg(ctMOVE, &mi, sizeof(mi));
+	if (before != white && before != current.c)
+		CheckLand(Server, before);
+}
+
+static void Fire(const FireItem& fi, unsigned int clientNum, server* Server)
+{
+	Game* thegame = Server->getGame();
+	player& current = thegame->players[thegame->turn - 1];
+	base* turret = getItem(thegame, fi.fromI, fi.fromP);
+	base* target = getItem(thegame, fi.toI, fi.toP);
+	if (!turret || turret->_type != "turret" || turret->c != current.c)
+	{
+		Server->Send("You need one of your own turrets to fire.", clientNum);
+		return;
+	}
+	if (turret->cooldown > 0)
+	{
+		Server->Send("That turret can fire again in " + toString(turret->cooldown) + (turret->cooldown == 1 ? " turn." : " turns."), clientNum);
+		return;
+	}
+	if (!target || target->c == current.c)
+	{
+		Server->Send("There's no enemy to fire at there.", clientNum);
+		return;
+	}
+	if (TilesApart(thegame, turret->i, turret->p, target->i, target->p) > TURRETRANGE)
+	{
+		Server->Send("That's too far away. Turrets can fire " + toString(TURRETRANGE) + " tiles.", clientNum);
+		return;
+	}
+	turret->cooldown = TURRETCOOLDOWN;
+	cout << "Player" << thegame->turn << " has destroyed a " << target->_type << "." << endl;
+	Server->BroadcastComreg(ctFIRE, &fi, sizeof(fi));
+	Server->Broadcast(ColorName(current.c) + "'s turret has destroyed " + ColorName(target->c) + "'s " + target->_type + ".");
+	thegame->objects.remove(target);
+	delete target;
 }
 
 static void Buy(const BuyItem& bi, unsigned int clientNum, server* Server)
@@ -124,7 +201,10 @@ static void Buy(const BuyItem& bi, unsigned int clientNum, server* Server)
 	//player is implied by the color of the hexagon, no need to send that info
 	Server->BroadcastComreg(ctBUY, &bi, sizeof(bi));
 	cout << "Player" << thegame->turn << " has bought a " << name << "." << endl;
-	thegame->objects.push_back(new rotator(hex->x, hex->z, current.c, bi.i, bi.p, name));
+	base* item = new rotator(hex->x, hex->z, current.c, bi.i, bi.p, name);
+	if (bi.item == itTURRET)
+		item->cooldown = TURRETCOOLDOWN;	//so the others get a chance to deal with it before it fires
+	thegame->objects.push_back(item);
 }
 
 static void PickColor(const ColorChoice& cc, unsigned int clientNum, server* Server)
@@ -169,16 +249,24 @@ void doAction(const LinkEntry& link, unsigned int clientNum, server* Server)
 		Handle<ColorChoice>(link, clientNum, Server, PickColor);
 		break;
 	case ctGRAB:
-		Handle<GrabTile>(link, clientNum, Server, Grab);
+		if (MayAct(clientNum, Server))
+			Handle<GrabTile>(link, clientNum, Server, Grab);
 		break;
 	case ctBUY:
-		Handle<BuyItem>(link, clientNum, Server, Buy);
+		if (MayAct(clientNum, Server))
+			Handle<BuyItem>(link, clientNum, Server, Buy);
 		break;
 	case ctMOVE:
-		Handle<MoveItem>(link, clientNum, Server, Move);
+		if (MayAct(clientNum, Server))
+			Handle<MoveItem>(link, clientNum, Server, Move);
+		break;
+	case ctFIRE:
+		if (MayAct(clientNum, Server))
+			Handle<FireItem>(link, clientNum, Server, Fire);
 		break;
 	case ctENDTURN:
-		EndTurn(clientNum, Server);
+		if (MayAct(clientNum, Server))
+			EndTurn(clientNum, Server);
 		break;
 	default:
 		ConsoleLog(lWARN, "Ignoring an unexpected message of type %s.", ComregTypeName(link.header.linkType));

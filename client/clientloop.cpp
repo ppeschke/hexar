@@ -13,6 +13,7 @@ namespace client
 void doAction(Game* thegame, const LinkEntry& link);
 void UpdateHover(Game* thegame);
 string toString(int i);
+int Income(Game* thegame, color c);
 
 const float FOREVER = 1.0e9f;
 const float STILL_TRYING_SECONDS = 5.0f;
@@ -64,7 +65,10 @@ static void Render(Game* thegame)
 	for(base* obj : thegame->objects)
 		DrawModel(obj->m, obj->x, obj->y, obj->z, obj->scale, obj->rotation, obj->c);
 	if(thegame->setup)
-		drawCredits("Credits: " + toString(thegame->credits), thegame->playerColor);
+	{
+		int income = Income(thegame, thegame->playerColor);
+		drawCredits("Credits: " + toString(thegame->credits) + (income < 0 ? " (" : " (+") + toString(income) + ")", thegame->playerColor);
+	}
 	thegame->messages.Render();
 	if(thegame->typing)
 		drawChat(thegame->chatString);
@@ -95,6 +99,12 @@ static bool Play(uint32_t address, string& problem)
 			seated = true;
 			if(thegame.objects.empty())	//the menu hasn't started yet
 				thegame.messages.AddMessage("connected, waiting for other players", 5.0f);
+		}
+		else if(seated && !Client.Seated())
+		{
+			seated = false;
+			connecting = 0.0f;
+			thegame.messages.AddMessage("The connection to the server was lost. Trying to get back in.", STILL_TRYING_SECONDS);
 		}
 		if(!ended && Client.Ended())
 		{

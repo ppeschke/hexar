@@ -15,7 +15,8 @@ public:
 
 	std::list<base*> objects;
 	player* players;
-	bool over;
+	bool over;		// also true before play begins
 	int playerNum;
-	int turn;
+	int boardsize;	// how many tiles long each side of the board is
+	int turn;		// the player whose turn it is, from 1
 };
