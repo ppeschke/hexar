@@ -92,6 +92,14 @@ void NetworkClient::TakeSeat(const JoinGame& jg)
 	seated = true;
 }
 
+void NetworkClient::SetAddress(uint32_t address)
+{
+	network.SetAddress(address);	// interrupts a connection attempt
+	network.Close(0);
+	seated = false;
+	retryAt = 0;
+}
+
 void NetworkClient::SendChat(const string& message)
 {
 	if (!message.empty())

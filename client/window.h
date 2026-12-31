@@ -17,6 +17,8 @@ void CloseGameWindow();
 bool PollWindow();
 // What the player has done, oldest first. Whoever handles an event takes it off the list.
 std::list<InputEvent>& InputEvents();
+// The text that was last copied, in any program. Empty if it wasn't text.
+std::string ClipboardText();
 // Shows what's been drawn, and waits for the screen to be ready for another frame.
 void PresentWindow();
 }

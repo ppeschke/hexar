@@ -19,7 +19,7 @@ namespace
 	}
 
 	// The keys that aren't characters, as the codes the input handlers expect.
-	void OnKey(GLFWwindow*, int key, int, int action, int)
+	void OnKey(GLFWwindow*, int key, int, int action, int mods)
 	{
 		if (GLFW_KEY_BACKSPACE == key && GLFW_RELEASE != action)	// repeats while held
 			PushKey((char)8);
@@ -36,6 +36,10 @@ namespace
 		case GLFW_KEY_ENTER:
 		case GLFW_KEY_KP_ENTER:
 			PushKey((char)13);
+			break;
+		case GLFW_KEY_V:
+			if (mods & GLFW_MOD_CONTROL)
+				PushKey((char)22);	// what Ctrl+V is as a character
 			break;
 		}
 	}
@@ -134,6 +138,12 @@ bool PollWindow()
 list<InputEvent>& InputEvents()
 {
 	return events;
+}
+
+string ClipboardText()
+{
+	const char* text = glfwGetClipboardString(window);	// null when it isn't text
+	return text ? text : "";
 }
 
 void PresentWindow()

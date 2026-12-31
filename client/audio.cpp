@@ -3,8 +3,10 @@
 #include <windows.h>
 #include <xaudio2.h>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <fstream>
+#include <future>
 #include <random>
 #include <string>
 #include <vector>
@@ -20,6 +22,7 @@ namespace
 {
 	// How loud each sound is at its peak, where 1 is as loud as it can get.
 	const float BLIP_VOLUME = 0.025f;	// the loudest; each one is somewhat quieter
+	const float PAD_VOLUME = 0.02f;	// the chords under the blips
 	const float HOVER_VOLUME = 0.02f;
 	const float PURCHASE_VOLUME = 0.06f;
 	const float DESTROYED_VOLUME = 0.125f;
@@ -27,6 +30,12 @@ namespace
 	// Seconds of silence between the background's blips
 	const float SHORTEST_WAIT = 2.5f;
 	const float LONGEST_WAIT = 8.0f;
+
+	// Seconds from one chord to the next. Each fades in while the one before it fades out.
+	const float SHORTEST_CHORD = 8.0f;
+	const float LONGEST_CHORD = 13.0f;
+	const float CHORD_FADE_IN = 4.0f;
+	const float CHORD_FADE_OUT = 6.0f;
 
 	const char* const VOLUME_FILE = "HexarSound.txt";	// the percentage, then "muted" if it is
 	const float SAVE_DELAY = 1.0f;	// so turning the wheel doesn't write the file at every step
@@ -50,6 +59,14 @@ namespace
 	bool comStarted = false;
 
 	Stereo hoverSound, purchaseSound, destroyedSound;
+	struct Chord
+	{
+		Stereo sound;
+		float seconds = 0.0f;	// until the next one starts
+	};
+	future<Chord> nextChord;	// made on another thread, because it takes too long to do between two frames
+	float untilChord = 0.0f;
+	int lastChord = -1;
 	float untilBlip = 0.0f;
 	int volume = 100;
 	bool muted = false;
@@ -125,7 +142,7 @@ namespace
 	// faint echoes. No two are the same.
 	Stereo MakeBlip()
 	{
-		// steps of a scale in which any two notes sound fine together
+		// C, D, E, G and A: any two of them sound fine together, and with every chord in PrepareChord
 		static const float scale[] = { 0.0f, 2.0f, 4.0f, 7.0f, 9.0f };
 		float note = scale[uniform_int_distribution<int>(0, 4)(dice)] + 12.0f * uniform_int_distribution<int>(0, 1)(dice);
 		float hz = 523.25f * pow(2.0f, note / 12.0f);
@@ -137,7 +154,7 @@ namespace
 		else if (kind < 0.8f)	// a beep
 			sound = Tone(hz, hz, 1.0f, 0.012f, Random(0.08f, 0.16f));
 		else					// a boop: low, and the pitch sinks
-			sound = Tone(hz * 0.45f, hz * 0.3f, 0.06f, 0.01f, Random(0.12f, 0.2f));
+			sound = Tone(hz * 0.375f, hz * 0.25f, 0.06f, 0.01f, Random(0.12f, 0.2f));
 
 		Stereo blip;
 		float side = Random(0.2f, 0.8f), gap = Random(0.18f, 0.3f), volume = 1.0f;
@@ -152,6 +169,70 @@ namespace
 		}
 		SetPeak(blip, BLIP_VOLUME * Random(0.4f, 1.0f));
 		return blip;
+	}
+
+	// A soft keyboard pad holding a few notes, in semitones from the C below middle C.
+	Chord MakeChord(const vector<int>& notes, float seconds)
+	{
+		static const float harmonics[] = { 1.0f, 0.3f, 0.1f };
+		static const float detune[] = { 0.9978f, 1.0f, 1.0023f };	// three of each, slightly apart, make it wide and warm
+		static const float sides[] = { 0.15f, 0.5f, 0.85f };
+		Chord chord;
+		chord.seconds = seconds;
+		const size_t length = static_cast<size_t>((seconds + CHORD_FADE_OUT) * SAMPLE_RATE);
+		chord.sound.resize(length * 2);
+		for (size_t n = 0; n < notes.size(); ++n)
+		{
+			const float hz = 130.8128f * pow(2.0f, notes[n] / 12.0f);
+			for (int h = 0; h < 3; ++h)
+			{
+				for (int d = 0; d < 3; ++d)
+				{
+					const float left = harmonics[h] * cos(sides[d] * TWO_PI / 4), right = harmonics[h] * sin(sides[d] * TWO_PI / 4);
+					// A point going around a circle, which is much quicker than working out every sine.
+					const double step = 6.283185307179586 * hz * (h + 1) * detune[d] / SAMPLE_RATE;
+					const double turnX = cos(step), turnY = sin(step), start = 2.4 * (n * 9 + h * 3 + d);
+					double x = cos(start), y = sin(start);
+					for (size_t i = 0; i < length; ++i)
+					{
+						chord.sound[i * 2] += left * static_cast<float>(y);
+						chord.sound[i * 2 + 1] += right * static_cast<float>(y);
+						const double nextX = x * turnX - y * turnY;
+						y = x * turnY + y * turnX;
+						x = nextX;
+					}
+				}
+			}
+		}
+		SetPeak(chord.sound, PAD_VOLUME);
+		for (size_t i = 0; i < length; ++i)
+		{
+			const float t = static_cast<float>(i) / SAMPLE_RATE;
+			const float in = sin(min(t / CHORD_FADE_IN, 1.0f) * TWO_PI / 4);
+			const float out = sin(clamp((seconds + CHORD_FADE_OUT - t) / CHORD_FADE_OUT, 0.0f, 1.0f) * TWO_PI / 4);
+			chord.sound[i * 2] *= in * in * out * out;
+			chord.sound[i * 2 + 1] *= in * in * out * out;
+		}
+		return chord;
+	}
+
+	// Picks the next chord at random, never the same one twice in a row, and starts making it.
+	void PrepareChord()
+	{
+		// All in C major. None of them has a B, which would grate against the blips' C.
+		static const vector<int> chords[] = {
+			{ 0, 7, 16, 19, 26 },	// C with a D on top
+			{ -3, 4, 12, 16, 19 },	// A minor 7
+			{ -7, 5, 9, 16, 19 },	// F major 9
+			{ 2, 9, 12, 17, 21 },	// D minor 7
+			{ -5, 7, 12, 14, 21 },	// G, with C and A instead of the B
+		};
+		const int count = static_cast<int>(size(chords));
+		int pick = uniform_int_distribution<int>(0, count - 1)(dice);
+		if (pick == lastChord)
+			pick = (pick + uniform_int_distribution<int>(1, count - 1)(dice)) % count;
+		lastChord = pick;
+		nextChord = async(launch::async, MakeChord, chords[pick], Random(SHORTEST_CHORD, LONGEST_CHORD));
 	}
 
 	// A tiny tick
@@ -219,10 +300,8 @@ namespace
 			FileLog(lWARN, "Couldn't save the volume to %s.", VOLUME_FILE);
 	}
 
-	void Play(const Stereo& sound, const char* name)
+	void Start(Stereo sound, const char* name)
 	{
-		if (muted)
-			return;
 		for (Voice& voice : voices)
 		{
 			if (nullptr == voice.source)
@@ -231,7 +310,7 @@ namespace
 			voice.source->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
 			if (state.BuffersQueued > 0)
 				continue;
-			voice.playing = sound;
+			voice.playing = move(sound);
 			XAUDIO2_BUFFER buffer = {};
 			buffer.Flags = XAUDIO2_END_OF_STREAM;
 			buffer.AudioBytes = static_cast<UINT32>(voice.playing.size() * sizeof(float));
@@ -241,6 +320,12 @@ namespace
 			return;
 		}
 		// Everything's busy: nobody will miss one more.
+	}
+
+	void Play(const Stereo& sound, const char* name)
+	{
+		if (!muted)
+			Start(sound, name);
 	}
 }
 
@@ -277,6 +362,8 @@ void OpenAudio()
 	purchaseSound = MakePurchase();
 	destroyedSound = MakeDestroyed();
 	untilBlip = SHORTEST_WAIT;
+	untilChord = 0.0f;
+	PrepareChord();
 	ApplyVolume();
 }
 
@@ -284,6 +371,7 @@ void CloseAudio()
 {
 	if (untilSave > 0.0f)
 		SaveVolume();
+	nextChord = {};	// waits for it, if it's still being made
 	for (Voice& voice : voices)
 	{
 		if (voice.source)
@@ -307,8 +395,19 @@ void RunAudio(float seconds)
 	if (untilSave > 0.0f && (untilSave -= seconds) <= 0.0f)
 		SaveVolume();
 
+	if (nullptr == engine)
+		return;
+	untilChord -= seconds;
+	if (untilChord <= 0.0f && nextChord.valid() && future_status::ready == nextChord.wait_for(chrono::seconds(0)))
+	{
+		Chord chord = nextChord.get();
+		untilChord = chord.seconds;
+		Start(move(chord.sound), "chord");	// even when muted, so it's there again as soon as the sound is
+		PrepareChord();
+	}
+
 	untilBlip -= seconds;
-	if (nullptr == engine || untilBlip > 0.0f)
+	if (untilBlip > 0.0f)
 		return;
 	Play(MakeBlip(), "background");
 	// Now and then a second one follows close behind.

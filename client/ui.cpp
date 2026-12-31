@@ -41,7 +41,7 @@ namespace
 	const float LINE = 20.0f;	//from one line of messages to the next
 	const size_t LOG_LINES = 7;
 
-	const char TAB = 9, ESCAPE = 27;
+	const char TAB = 9, ENTER = 13, ESCAPE = 27;
 
 	const char* ColorName(int c)
 	{
@@ -91,12 +91,12 @@ namespace
 		return b.Has(thegame->mouseX, thegame->mouseY);
 	}
 
-	// A word with the key that does the same after it, from its left edge or up to its right edge.
+	// A word with the key that does the same after it, from its left edge or up to its right edge, or around its middle.
 	void TextButton(Game* thegame, char key, const string& name, const string& keyName, float x, float baseline, Align align)
 	{
 		float nameWidth = WordsWidth(tsNOTE, name + " ");
 		float width = nameWidth + WordsWidth(tsNOTE, keyName);
-		float left = (alignRIGHT == align ? x - width : x);
+		float left = (alignRIGHT == align ? x - width : alignCENTER == align ? x - width / 2 : x);
 		bool lit = AddButton(thegame, key, left - 10, baseline - 26, left + width + 10, baseline + 16);
 		DrawWords(tsNOTE, name, left, baseline, lit ? WHITE : PLAIN);
 		DrawWords(tsNOTE, keyName, left + nameWidth, baseline, lit ? PLAIN : DIM);
@@ -236,11 +236,21 @@ namespace
 	{
 		const GameStatus& status = thegame->status;
 		string title, hint;
-		Paint paint = BRIGHT;
+		Paint paint = BRIGHT, hintPaint = PLAIN;
 		if(!thegame->ended.empty())
 		{
 			title = "You're not in the game";
 			hint = thegame->ended + " Press Escape to leave.";
+		}
+		else if(thegame->asking)
+		{
+			title = "Join a game";
+			hint = "What's the server's IP address? Ask whoever is hosting.";
+			if(!thegame->addressProblem.empty())
+			{
+				hint = thegame->addressProblem;
+				hintPaint = ALERT;
+			}
 		}
 		else if(!thegame->seated)
 		{
@@ -309,7 +319,7 @@ namespace
 		const string& notice = thegame->messages.Notice();
 		const bool large = thegame->objects.empty();
 		DrawWords(large ? tsTITLE : tsHEADLINE, title, MIDDLE, large ? 229.0f : 54.0f, paint, alignCENTER);
-		DrawWords(tsTEXT, notice.empty() ? hint : notice, MIDDLE, large ? 264.0f : 82.0f, notice.empty() ? PLAIN : ALERT, alignCENTER);
+		DrawWords(tsTEXT, notice.empty() ? hint : notice, MIDDLE, large ? 264.0f : 82.0f, notice.empty() ? hintPaint : ALERT, alignCENTER);
 	}
 
 	void DrawPlayers(Game* thegame)
@@ -438,6 +448,26 @@ namespace
 		const float x = left + 11 + WordsWidth(tsNOTE, lines.back()), y = baseline - LINE;
 		FillShape({ { x, y - 14 }, { x + 2, y - 14 }, { x + 2, y + 4 }, { x, y + 4 } }, WHITE);
 		DrawWords(tsSMALL, "Enter sends it, Escape closes it", left, bottom + 20, DIM);
+	}
+
+	// Where the server's address is typed.
+	void DrawAddress(Game* thegame)
+	{
+		const float left = MIDDLE - 140, right = MIDDLE + 140, top = 320, bottom = 368;
+		const Shape box = { { left, top }, { right, top }, { right, bottom }, { left, bottom } };
+		FillShape(box, BOX);
+		OutlineShape(box, 1.0f, DIM);
+		float x = left + 16;
+		if(thegame->address.empty())
+			DrawWords(tsNAME, "Like 192.168.1.20", x + 7, 351, OFF);
+		else
+		{
+			DrawWords(tsNAME, thegame->address, x, 351, BRIGHT);
+			x += WordsWidth(tsNAME, thegame->address) + 1;
+		}
+		FillShape({ { x, 333 }, { x + 2, 333 }, { x + 2, 355 }, { x, 355 } }, WHITE);
+		if(!thegame->address.empty())
+			TextButton(thegame, ENTER, "Connect", "Enter", MIDDLE, 410, alignCENTER);
 	}
 
 	void DrawColors(Game* thegame)
@@ -598,6 +628,10 @@ void DrawUI(Game* thegame)
 	}
 	else
 	{
+		if(thegame->asking)
+			DrawAddress(thegame);
+		else if(MayChangeAddress(thegame))
+			TextButton(thegame, 'A', "Change address", "A", MIDDLE, 330, alignCENTER);
 		if(thegame->menu)
 			DrawColors(thegame);
 		if(thegame->seated)
@@ -606,6 +640,11 @@ void DrawUI(Game* thegame)
 	DrawSpeaker(thegame);
 	if(!thegame->setup || status.over || !thegame->ended.empty())
 		TextButton(thegame, ESCAPE, "Leave", "Esc", WINDOW_WIDTH - EDGE, 682, alignRIGHT);
+}
+
+bool MayChangeAddress(const Game* thegame)
+{
+	return !thegame->asking && !thegame->seated && !thegame->hadSeat && thegame->ended.empty();
 }
 
 char ButtonUnderPointer(const Game* thegame)

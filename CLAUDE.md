@@ -21,7 +21,7 @@ Visual Studio 2026 (toolset v145), x64 only. From PowerShell in this folder:
 .\x64\Debug\Hexar.exe --server --client --seats 2
 ```
 
-That hosts a two-player game and plays in it. The other player runs `Hexar.exe --ip <address>`. With no options it's a client for this computer. `--help` lists everything; keep it in step with `ParseArguments` in `main.cpp`.
+That hosts a two-player game and plays in it. The other player runs `Hexar.exe --ip <address>`. With no options it's a client that asks for the address (`127.0.0.1` for a server on the same computer). `--help` lists everything; keep it in step with `ParseArguments` in `main.cpp`.
 
 - The server listens on TCP port 17000 (`HEXAR_PORT`) and logs to stdout. A client logs to `hexarclient.log` in the folder it was started in.
 - There are no automated tests. Check a change by building Debug and Release and playing it with as many clients as it concerns.
@@ -35,7 +35,7 @@ Controls: click a tile to buy it, or press B, T or W and click to put a base, tu
 - `NetworkMessage.*`: the protocol.
 - `common.*`: logging, thread, lock and event wrappers, and finding files in `assets\`.
 - `server\`: `serverloop.cpp` runs a game from start to finish (setup, turns, income, who's out, catching up a returning player), `gameplay.cpp` handles what players ask for, `server.cpp` handles seats and messages, and `global.h` has the prices and incomes.
-- `client\`: `clientloop.cpp` is the main loop, `actions.cpp` handles messages from the server, `logic.cpp` builds the board and finds the tile under the pointer, `GameInputHandler.cpp` and `MenuInputHandler.cpp` handle input, `renderer.cpp` draws, `ui.cpp` lays out everything around the board, `flare.cpp` is the light a turret fires, and `audio.cpp` makes and plays the sounds (there are no sound files).
+- `client\`: `clientloop.cpp` is the main loop, `actions.cpp` handles messages from the server, `logic.cpp` builds the board and finds the tile under the pointer, `GameInputHandler.cpp` and `MenuInputHandler.cpp` handle input, `renderer.cpp` draws, `ui.cpp` lays out everything around the board, `flare.cpp` is the light a turret fires, and `audio.cpp` makes and plays the sounds (there are no sound files; the background chords and blips are all in C major).
 - `assets\` is what the game loads. `art\` has the Blender originals and older models, which it doesn't use.
 
 `server\` and `client\` each have their own `Game`, `base`, `hexagon` and `rotator`. The client's are in `namespace client`; put new client code there too, or the names clash.

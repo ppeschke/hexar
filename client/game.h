@@ -44,7 +44,9 @@ public:
 	bool seated;	// connected, with a seat
 	bool hadSeat;
 	bool noAnswer;	// it's taking a while to connect
-	std::string address;	// of the server
+	bool asking;	// for the server's address
+	std::string address;	// of the server; what's been typed so far while asking
+	std::string addressProblem;	// what's wrong with what was typed, if anything
 	std::string ended;		// why there's no point going on; empty while there is
 	int seat;		// ours, from 0; -1 before we have one
 	GameStatus status;

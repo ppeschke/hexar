@@ -100,7 +100,9 @@ static bool Play(uint32_t address, string& problem)
 	if(!LoadGraphics(&thegame, problem))
 		return false;
 
-	thegame.address = IPtoString(address);
+	thegame.asking = (address == 0);
+	if(address != 0)
+		thegame.address = IPtoString(address);
 	float connecting = 0.0f;
 	LinkEntry message;
 	updateTime();
@@ -112,7 +114,8 @@ static bool Play(uint32_t address, string& problem)
 			doAction(&thegame, message);
 
 		const bool seated = Client.Seated();
-		if(seated != thegame.seated)
+		thegame.asking = thegame.asking && !seated && !Client.Ended();
+		if(seated != thegame.seated || thegame.asking)
 			connecting = 0.0f;
 		connecting += seconds;
 		thegame.seated = seated;

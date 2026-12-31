@@ -11,6 +11,11 @@ public:
 
 	virtual void handleMouseClick(InputEvent e);
 	virtual void handleButtonPress(InputEvent e);
+
+private:
+	// Every key while the server's address is being typed.
+	void handleAddress(char key);
+	void typeAddress(char c);
 };
 
 }

@@ -13,7 +13,7 @@ struct Args
 	bool server = false;
 	bool client = false;
 	int seats = 1;
-	uint32_t ip = 0x7F000001;	// 127.0.0.1, this computer
+	uint32_t ip = 0;	// 0 when there's no --ip: the client asks for one, unless the server is right here
 };
 
 Args g_args;
@@ -30,9 +30,10 @@ static void PrintHelp()
 		"\n"
 		"Options (--name VALUE and --name=VALUE both work):\n"
 		"  --server             Host a game, on TCP port %u.\n"
-		"  --client             Play. Needed only along with --server.\n"
+		"  --client             Play. This is the default, so it's needed only along with --server.\n"
 		"  --seats N            Players in the game the server hosts, 1 to %u (default 1).\n"
-		"  --ip A.B.C.D         The server to connect to (default 127.0.0.1, this computer).\n"
+		"  --ip A.B.C.D         The server to connect to. Without it the game asks\n"
+		"                       for one, or with --server it plays on this computer's server.\n"
 		"  --log-level LEVEL    debug, verbose, info, warning or error (default info).\n"
 		"  --help, -h           Show this.\n"
 		"\n"
@@ -115,6 +116,8 @@ static bool ParseArguments(int argc, char* argv[], std::string& problem)
 	}
 	if (!g_args.server)
 		g_args.client = true;
+	else if (0 == g_args.ip)
+		g_args.ip = 0x7F000001;	// 127.0.0.1: we're hosting, so our own server
 	return true;
 }
 

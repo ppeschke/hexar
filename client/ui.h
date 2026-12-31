@@ -11,6 +11,8 @@ const char SOUND_BUTTON = 1;
 
 // Draws it on top of the board, and notes where the buttons are.
 void DrawUI(Game* thegame);
+// Whether the player can still pick another server: only until they've had a seat.
+bool MayChangeAddress(const Game* thegame);
 // The key that the button under the pointer stands for, or 0 if there's no button there.
 char ButtonUnderPointer(const Game* thegame);
 }

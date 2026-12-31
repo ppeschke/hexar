@@ -8,7 +8,7 @@ namespace client
 void OpenAudio();
 void CloseAudio();
 
-// The background: a quiet, random blip every now and then. Call it every frame.
+// The background: soft chords that slowly change, and a quiet, random blip every now and then. Call it every frame.
 void RunAudio(float seconds);
 
 void PlayHover();		// the pointer has entered a tile

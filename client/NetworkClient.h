@@ -15,6 +15,10 @@ public:
 	NetworkClient(uint32_t address);
 	~NetworkClient();
 
+	// The server's address, 0 for none yet. Changing it gives up on the one before.
+	void SetAddress(uint32_t address);
+	uint32_t Address() const { return network.Address(); }
+
 	// These do nothing while we don't have a seat.
 	void SendChat(const std::string& message);
 	void SendComreg(ComregType type, const void* comreg = nullptr, size_t size = 0);

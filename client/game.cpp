@@ -10,7 +10,7 @@ Game::Game(NetworkClient* c) : mih(this, c), gih(this, c)
 	over = false;
 	setup = false;
 	menu = false;
-	seated = hadSeat = noAnswer = false;
+	seated = hadSeat = noAnswer = asking = false;
 	seat = -1;
 	status = {};
 	rings = 0;

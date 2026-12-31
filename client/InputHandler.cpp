@@ -48,7 +48,7 @@ bool InputHandler::handleTyping(InputEvent e)
 		thegame->typing = false;
 		break;
 	default:
-		if(words.size() < MAX_TEXT_LENGTH)
+		if(key >= 32 && words.size() < MAX_TEXT_LENGTH)
 			words += key;
 		break;
 	}
